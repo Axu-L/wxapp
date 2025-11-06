@@ -1,0 +1,52 @@
+{
+  "pages": [
+    "pages/culturalTour/culturalTour",
+    "pages/product/product",
+    "pages/user/user"
+  ],
+  "subPackages": [
+    {
+      "root": "subpkg",
+      "pages": [
+        "editInfo/editInfo",
+        "productDetail/productDetail",
+        "product-detail/product-detail",
+        "My-DIY/My-DIY",
+        "My-Songs/My-Songs",
+        "My-Create/My-Create",
+        "My-3D/My-3D"
+      ]
+    }
+  ],
+  "window": {
+    "navigationBarTextStyle": "black",
+    "navigationBarTitleText": "uni-app",
+    "navigationBarBackgroundColor": "#F8F8F8",
+    "backgroundColor": "#F8F8F8"
+  },
+  "tabBar": {
+    "color": "#666666",
+    "selectedColor": "#D9BDA6",
+    "list": [
+      {
+        "pagePath": "pages/culturalTour/culturalTour",
+        "text": "风雅轩"
+      },
+      {
+        "pagePath": "pages/product/product",
+        "text": "雅物集"
+      },
+      {
+        "pagePath": "pages/user/user",
+        "text": "自留地"
+      }
+    ]
+  },
+  "cloud": true,
+  "lazyCodeLoading": "requiredComponents",
+  "requiredBackgroundModes": [],
+  "requiredPrivateInfos": [],
+  "requiredBaseLibVersion": 3.93,
+  "webAssembly": true,
+  "usingComponents": {}
+}

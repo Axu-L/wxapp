@@ -1,0 +1,100 @@
+@charset "UTF-8";
+/* 水平间距 */
+/* 水平间距 */
+.container {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  /* 新增卡片样式 */
+  /* 创作示例卡片样式 */
+}
+.container .head {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+.container .head .headshot {
+  margin: 50rpx auto 20rpx;
+  height: 200rpx;
+  width: 200rpx;
+  border-radius: 50%;
+  background-color: #FCEAC6;
+  border-style: solid;
+  border-color: #FCDE7C;
+  box-shadow: 0 0 150rpx rgba(252, 233, 203, 0.8);
+}
+.container .head .title text {
+  font-size: 14px;
+}
+.container .card {
+  margin: 30rpx 60rpx;
+  border-radius: 22rpx;
+  border: 2rpx solid #F9E698;
+  box-shadow: 0 20rpx 30rpx rgba(0, 0, 0, 0.2);
+  background-color: white;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 60rpx 50rpx;
+}
+.container .card .card-text {
+  font-size: 16px;
+  margin-bottom: 80rpx;
+  color: #333;
+  width: 100%;
+  text-align: center;
+  font-weight: bold;
+}
+.container .card .card-input {
+  width: 100%;
+  padding: 20rpx;
+  border-radius: 22rpx;
+  background-color: #FEFBEA;
+  border: 5rpx solid #F9E698;
+  margin-bottom: 40rpx;
+  font-size: 14px;
+  height: 110rpx;
+  box-sizing: border-box;
+}
+.container .card .card-button {
+  width: 100%;
+  height: 110rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 22rpx;
+  background: linear-gradient(to right, #FABD87, #FAC287, #FABB88);
+  color: white;
+  border: none;
+  font-size: 16px;
+}
+.container .example-card {
+  margin: 10rpx 60rpx;
+  border-radius: 22rpx;
+  background-color: white;
+  box-shadow: 0 20rpx 30rpx rgba(0, 0, 0, 0.2);
+  padding: 40rpx 30rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.container .example-title {
+  font-size: 18px;
+  padding: 15rpx;
+  font-weight: bold;
+  width: 100%;
+  text-align: left;
+  border-radius: 15rpx;
+}
+.container .example-content {
+  font-size: 16px;
+  color: black;
+  background-color: #FEFBEA;
+  padding: 60rpx 30rpx;
+  border-radius: 22rpx;
+  margin-top: 30rpx;
+  width: 100%;
+  box-sizing: border-box;
+  line-height: 1.8;
+}

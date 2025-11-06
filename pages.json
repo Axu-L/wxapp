@@ -1,0 +1,108 @@
+{
+	"pages": [{
+			"path": "pages/culturalTour/culturalTour",
+			"style": {
+				"navigationBarTitleText": "风雅轩",
+				"navigationStyle": "custom"
+			}
+		},
+		{
+			"path": "pages/product/product",
+			"style": {
+				"navigationBarTitleText": "雅物集",
+				"navigationStyle": "custom"
+			}
+		},
+		{
+			"path": "pages/user/user",
+			"style": {
+				"navigationBarTitleText": "自留地",
+				"navigationStyle": "custom"
+			}
+		}
+	],
+	"subPackages": [{
+		"root": "subpkg",
+		"pages": [{
+				"path": "editInfo/editInfo",
+				"style": {}
+			},
+			{
+				"path": "productDetail/productDetail",
+				"style": {
+					"navigationBarTitleText": "",
+					"navigationStyle": "custom"
+				}
+			},
+			{
+				"path": "product-detail/product-detail",
+				"style": {
+					"navigationStyle": "custom"
+				}
+			},
+			{
+				"path": "My-DIY/My-DIY",
+				"style": {
+					"navigationBarTitleText": "DIY定制",
+					"navigationStyle": "custom"
+				}
+			},
+			{
+				"path": "My-Songs/My-Songs",
+				"style": {
+					"navigationStyle": "custom"
+				}
+			},
+			{
+				"path": "My-Create/My-Create",
+				"style": {
+					"navigationStyle": "custom"
+				}
+			},
+			{
+				"path": "My-3D/My-3D",
+				"style": {
+					"navigationStyle": "custom",
+					"navigationBarTitleText": "3D预览"
+				},
+				"usingComponents": {
+					"my-3d-preview": "wxcomponents/my-3d-preview"
+				},
+				"renderer": "xr-frame"
+			}
+		]
+	}],
+	"tabBar": {
+		"color": "#666666",
+		"selectedColor": "#D9BDA6",
+		"list": [{
+				"pagePath": "pages/culturalTour/culturalTour",
+				"text": "风雅轩"
+			},
+			{
+				"pagePath": "pages/product/product",
+				"text": "雅物集"
+			},
+			{
+				"pagePath": "pages/user/user",
+				"text": "自留地"
+			}
+		]
+	},
+	"easycom": {
+		"autoscan": true,
+		"custom": {
+			"my-3d-preview": "@/wxcomponents/my-3d-preview",
+			"my-(.*)": "@/components/my-$1/my-$1.vue"
+		}
+	},
+	"globalStyle": {
+		"navigationBarTextStyle": "black",
+		"navigationBarTitleText": "uni-app",
+		"navigationBarBackgroundColor": "#F8F8F8",
+		"backgroundColor": "#F8F8F8",
+		"app-plus": {
+			"background": "#efeff4"
+		}
+	}
+}

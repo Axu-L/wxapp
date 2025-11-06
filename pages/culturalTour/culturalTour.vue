@@ -1,0 +1,130 @@
+<template>
+	<view>
+		<uni-nav-bar title="风雅轩" fixed="true" :border="false" status-bar /> 
+		<view class="container">
+		  <!-- 背景图 -->
+		  <image 
+		    class="bg-image" 
+		    src="https://Axu-L.github.io/picx-images-hosting/石子路径.6pnxaebvw3.webp" 
+		    mode="scaleToFill"
+		  ></image>
+		  
+		  <!-- 其他内容 -->
+		  <view class="content">
+			  <!-- 名人鉴 -->
+		    <view class="item" style="margin-top: 60rpx; margin-left: 100rpx;" @click="gotoCelebrity">
+		    	<image src="https://Axu-L.github.io/picx-images-hosting/名人鉴.70ar3jqipt.webp" mode="heightFix"></image>
+				<text style="padding: 0 30rpx;">名人鉴</text>
+		    </view>
+			<!-- 地生韵 -->
+			<view class="item" style="margin-top: 20rpx; margin-left: 450rpx;" @click="gotoSongs">
+				<image src="https://Axu-L.github.io/picx-images-hosting/素材/地生韵.1aperyl3tp.webp" mode="heightFix"></image>
+				<text>地生韵</text>
+			</view>
+			<!-- DIY -->
+			<view class="item" style="margin-top: 100rpx; margin-left: 100rpx;" @click="gotoDIY">
+				<image src="https://Axu-L.github.io/picx-images-hosting/DIY.9dddkr0vso.webp" mode="heightFix"></image>
+				<text style="padding-left: 50rpx;">DIY</text>
+			</view>
+			<!-- 3D预览 -->
+			<view class="item" style="margin-top: 20rpx; margin-left: 450rpx;" @click="goto3D">
+				<image src="https://Axu-L.github.io/picx-images-hosting/名人鉴.70ar3jqipt.webp" mode="heightFix"></image>
+				<text>3D预览</text>
+			</view>
+		  </view>
+		</view>
+	</view>
+</template>
+
+<script>
+	export default {
+		data() {
+			return {
+
+			};
+		},
+	methods: {
+		gotoCelebrity(){
+			// 名人鉴功能，待实现
+			uni.showToast({
+				title: '名人鉴功能开发中...',
+				icon: 'none'
+			})
+		},
+		gotoSongs(){
+			uni.navigateTo({
+				url: '/subpkg/My-Songs/My-Songs'
+			})
+		},
+		gotoDIY(){
+			console.log('点击DIY按钮，开始跳转');
+			uni.navigateTo({
+				url: '/subpkg/My-DIY/My-DIY',
+				success: () => {
+					console.log('DIY页面跳转成功');
+				},
+				fail: (err) => {
+					console.error('DIY页面跳转失败:', err);
+				}
+			})
+		},
+		goto3D(){
+			console.log('点击3D预览按钮，开始跳转');
+			uni.navigateTo({
+				url: '/subpkg/My-3D/My-3D'
+			})
+		}
+	}
+	}
+</script>
+
+<style lang="scss">
+	.container {
+	  position: relative; /* 相对定位，作为子元素的定位参考 */
+	  min-height: 100vh; /* 占满屏幕高度 */
+	  overflow: hidden; /* 避免背景图溢出 */
+	  
+	}
+	
+	/* 背景图样式 */
+	.bg-image {
+	  position: absolute; /* 绝对定位，脱离文档流 */
+	  top: 0;
+	  left: 50%;
+	  transform: translateX(-50%);
+	  width: 100%;
+	  height: 100%;
+	  z-index: 0; /* 层级最低，作为背景 */
+	}
+	
+	/* 内容容器样式 */
+	.content {
+	  position: relative; /* 相对定位，确保在背景图上方 */
+	  z-index: 1; /* 层级高于背景图 */
+	  /* 其他原有样式（如padding等） */
+	}
+	
+	.item{
+		image{
+			height: 200rpx;
+			width: 100%;
+		}
+		display: flex;
+		flex-direction: column;
+		width: 300rpx;
+		transition: all 0.3s ease;
+		
+		/* 添加点击反馈效果 */
+		&:active {
+			transform: scale(0.95);
+			opacity: 0.8;
+		}
+		
+		text {
+			font-size: 28rpx;
+			color: #8B7355;
+			font-weight: 500;
+			transition: color 0.3s;
+		}
+	}
+</style>

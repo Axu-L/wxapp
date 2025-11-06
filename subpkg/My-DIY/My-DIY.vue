@@ -18,6 +18,8 @@
 					<canvas
 						canvas-id="design-canvas"
 						class="design-canvas"
+						:width="canvasPixelWidth"
+						:height="canvasPixelHeight"
 						:disable-scroll="true"
 						@touchstart="onCanvasTouchStart"
 						@touchmove="onCanvasTouchMove"
@@ -178,8 +180,11 @@ export default {
 			nextImageId: 1, // 下一个图片ID
 
 			// Canvas相关状态
-			canvasWidth: 600,  // Canvas宽度
-			canvasHeight: 600, // Canvas高度
+			canvasWidth: 600,  // Canvas逻辑宽度（CSS显示尺寸）
+			canvasHeight: 600, // Canvas逻辑高度（CSS显示尺寸）
+			canvasPixelWidth: 600,  // Canvas实际像素宽度（用于width属性）
+			canvasPixelHeight: 600, // Canvas实际像素高度（用于height属性）
+			pixelRatio: 2, // 设备像素比
 
 			// 触摸状态
 			touchStart: null,
@@ -331,14 +336,8 @@ export default {
 
 		// 根据图层显示顺序重新分配zIndex
 		updateZIndexByDisplayOrder() {
-			// 由于 reversedDesignImages = [...designImages].reverse()
-			// 所以 displayIndex = 0 对应 designImages 的最后一个元素（最新添加的，在最上方）
-			// displayIndex = length-1 对应 designImages 的第一个元素（最先添加的，在最下方）
-			// 上方的图层应该有更高的zIndex
+
 			this.designImages.forEach((image, realIndex) => {
-				// 将实际索引转换为显示索引，然后分配zIndex
-				// realIndex = 0 (最先添加，在最下方) -> displayIndex = length-1 -> zIndex = 1 (最低)
-				// realIndex = length-1 (最后添加，在最上方) -> displayIndex = 0 -> zIndex = length (最高)
 				const displayIndex = this.designImages.length - 1 - realIndex;
 				image.zIndex = this.designImages.length - displayIndex; // displayIndex越小，zIndex越大
 			});
@@ -425,6 +424,9 @@ export default {
 
 		// 添加图片到Canvas
 		async addImageToCanvas(url, source = '上传') {
+			// 确保Canvas尺寸已正确初始化
+			await this.ensureCanvasSize();
+
 			const imageId = this.nextImageId++;
 			const newImage = {
 				id: imageId,
@@ -432,8 +434,8 @@ export default {
 				transform: {
 					x: this.canvasWidth / 2,  // 默认居中
 					y: this.canvasHeight / 2,
-					width: 200,
-					height: 200,
+					width: Math.min(200, this.canvasWidth * 0.3),  // 自适应尺寸，不超过canvas的30%
+					height: Math.min(200, this.canvasHeight * 0.3),
 					rotation: 0,
 					scale: 1
 				},
@@ -456,6 +458,29 @@ export default {
 			});
 		},
 
+		// 确保Canvas尺寸已正确初始化
+		async ensureCanvasSize() {
+			// 直接调用updateCanvasActualSize方法
+			const success = await this.updateCanvasActualSize();
+			
+			// 如果获取失败，使用默认值
+			if (!success && (!this.canvasWidth || this.canvasWidth === 600 || this.canvasWidth === 345)) {
+				const systemInfo = uni.getSystemInfoSync();
+				const screenWidth = systemInfo.windowWidth;
+				const canvasSize = Math.floor(screenWidth * 0.8);
+				this.canvasWidth = canvasSize;
+				this.canvasHeight = canvasSize;
+				
+				if (!this.pixelRatio) {
+					this.pixelRatio = systemInfo.pixelRatio || 2;
+				}
+				this.canvasPixelWidth = canvasSize * this.pixelRatio;
+				this.canvasPixelHeight = canvasSize * this.pixelRatio;
+				
+				console.log('Canvas尺寸使用默认值:', this.canvasWidth, 'x', this.canvasHeight, '像素尺寸:', this.canvasPixelWidth, 'x', this.canvasPixelHeight);
+			}
+		},
+
 		// 绘制所有图片（按zIndex排序）
 		async drawAllImages() {
 			if (this.designImages.length === 0) return;
@@ -463,8 +488,8 @@ export default {
 			try {
 				const ctx = uni.createCanvasContext('design-canvas', this);
 
-				// 清除画布
-				ctx.clearRect(0, 0, this.canvasWidth, this.canvasHeight);
+				// 清除画布（使用像素尺寸）
+				ctx.clearRect(0, 0, this.canvasPixelWidth, this.canvasPixelHeight);
 
 				// 按zIndex排序绘制图片
 				const sortedImages = [...this.designImages].sort((a, b) => a.zIndex - b.zIndex);
@@ -472,19 +497,25 @@ export default {
 				for (const image of sortedImages) {
 					const { x, y, width, height, rotation } = image.transform;
 
+					// 将逻辑坐标转换为像素坐标
+					const pixelX = x * this.pixelRatio;
+					const pixelY = y * this.pixelRatio;
+					const pixelWidth = width * this.pixelRatio;
+					const pixelHeight = height * this.pixelRatio;
+
 					// 保存状态
 					ctx.save();
 
-					// 移动到图片中心
-					ctx.translate(x, y);
+					// 移动到图片中心（使用像素坐标）
+					ctx.translate(pixelX, pixelY);
 					ctx.rotate(rotation * Math.PI / 180);
 
-					// 绘制图片
-					ctx.drawImage(image.url, -width/2, -height/2, width, height);
+					// 绘制图片（使用像素尺寸）
+					ctx.drawImage(image.url, -pixelWidth/2, -pixelHeight/2, pixelWidth, pixelHeight);
 
-					// 如果是选中的图片，绘制选中边框
+					// 如果是选中的图片，绘制选中边框（使用像素坐标）
 					if (image.id === this.selectedImageId) {
-						this.drawSelectionBorder(ctx, -width/2, -height/2, width, height);
+						this.drawSelectionBorder(ctx, -pixelWidth/2, -pixelHeight/2, pixelWidth, pixelHeight);
 					}
 
 					// 恢复状态
@@ -532,11 +563,17 @@ export default {
 		// Canvas触摸开始
 		onCanvasTouchStart(e) {
 			const touches = e.touches;
-			this.touchStart = touches[0];
+			
+			// 触摸坐标是相对于Canvas元素的CSS坐标
+			// 需要转换为逻辑坐标（除以像素比），因为transform存储的是逻辑坐标
+			this.touchStart = {
+				x: touches[0].x / this.pixelRatio,
+				y: touches[0].y / this.pixelRatio
+			};
 
 			if (touches.length === 1) {
 				// 检查是否点击了某个图片
-				const touch = touches[0];
+				const touch = this.touchStart;
 				const clickedImage = this.getImageAtPosition(touch.x, touch.y);
 
 				if (clickedImage) {
@@ -588,7 +625,11 @@ export default {
 
 			if (this.isDragging && touches.length === 1) {
 				// 单指拖拽
-				const touch = touches[0];
+				// 将触摸坐标转换为逻辑坐标（除以像素比）
+				const touch = {
+					x: touches[0].x / this.pixelRatio,
+					y: touches[0].y / this.pixelRatio
+				};
 				const deltaX = touch.x - this.touchStart.x;
 				const deltaY = touch.y - this.touchStart.y;
 
@@ -678,8 +719,8 @@ export default {
 				selectedImage.transform = {
 					x: this.canvasWidth / 2,
 					y: this.canvasHeight / 2,
-					width: 200,
-					height: 200,
+					width: Math.min(200, this.canvasWidth * 0.3),
+					height: Math.min(200, this.canvasHeight * 0.3),
 					rotation: 0,
 					scale: 1
 				};
@@ -690,14 +731,114 @@ export default {
 	},
 	onLoad() {
 		console.log('DIY页面 onLoad 被调用');
+		// 初始化Canvas尺寸
+		this.initCanvasSize();
 		// 加载之前的草稿
 		this.loadDraft();
 	},
+
+	// 初始化Canvas尺寸
+	initCanvasSize() {
+		// 获取系统信息来计算合适的Canvas尺寸
+		const systemInfo = uni.getSystemInfoSync();
+		this.pixelRatio = systemInfo.pixelRatio || 2; // 保存像素比
+
+		// 设置Canvas逻辑尺寸为屏幕宽度的80%，保持正方形
+		const screenWidth = systemInfo.windowWidth;
+		const canvasSize = Math.floor(screenWidth * 0.8); // 80%屏幕宽度
+
+		// Canvas的逻辑尺寸（CSS显示尺寸）
+		this.canvasWidth = canvasSize;
+		this.canvasHeight = canvasSize;
+
+		// Canvas的像素尺寸（用于width/height属性）
+		this.canvasPixelWidth = canvasSize * this.pixelRatio;
+		this.canvasPixelHeight = canvasSize * this.pixelRatio;
+
+		console.log('Canvas尺寸初始化:', this.canvasWidth, 'x', this.canvasHeight, '像素尺寸:', this.canvasPixelWidth, 'x', this.canvasPixelHeight, '像素比:', this.pixelRatio);
+
+		// 延迟获取Canvas的实际尺寸（使用重试机制）
+		setTimeout(async () => {
+			const success = await this.updateCanvasActualSize();
+			if (!success) {
+				// 如果第一次失败，再试一次
+				setTimeout(async () => {
+					await this.updateCanvasActualSize();
+				}, 200);
+			}
+		}, 300);
+	},
+
+	// 更新Canvas实际尺寸
+	updateCanvasActualSize() {
+		return new Promise((resolve) => {
+			try {
+				const query = uni.createSelectorQuery().in(this);
+				query.select('.design-canvas').boundingClientRect((data) => {
+					if (data && data.width > 0 && data.height > 0) {
+						// 获取Canvas元素的CSS显示尺寸
+						const cssWidth = data.width;
+						const cssHeight = data.height;
+
+						// 更新逻辑尺寸（CSS显示尺寸）
+						this.canvasWidth = Math.floor(cssWidth);
+						this.canvasHeight = Math.floor(cssHeight);
+
+						// 更新像素尺寸（用于width/height属性）
+						if (!this.pixelRatio) {
+							const systemInfo = uni.getSystemInfoSync();
+							this.pixelRatio = systemInfo.pixelRatio || 2;
+						}
+						this.canvasPixelWidth = Math.floor(cssWidth * this.pixelRatio);
+						this.canvasPixelHeight = Math.floor(cssHeight * this.pixelRatio);
+
+						console.log('Canvas尺寸已更新:', this.canvasWidth, 'x', this.canvasHeight, '像素尺寸:', this.canvasPixelWidth, 'x', this.canvasPixelHeight, '像素比:', this.pixelRatio);
+						
+						// 如果尺寸发生变化，重新绘制
+						if (this.designImages.length > 0) {
+							this.drawAllImages();
+						}
+						
+						resolve(true);
+					} else {
+						console.warn('Canvas尺寸获取失败，数据:', data);
+						resolve(false);
+					}
+				}).exec();
+			} catch (e) {
+				console.error('获取Canvas尺寸失败:', e);
+				resolve(false);
+			}
+		});
+	},
 	onShow() {
 		console.log('DIY页面 onShow 被调用');
+		// 页面显示时，确保Canvas尺寸正确
+		this.$nextTick(() => {
+			setTimeout(() => {
+				this.updateCanvasActualSize();
+			}, 100);
+		});
 	},
 	mounted() {
 		console.log('DIY页面 mounted 被调用');
+		// DOM渲染完成后，更新Canvas实际尺寸（使用重试机制）
+		this.$nextTick(() => {
+			// 多次尝试获取Canvas尺寸，确保获取成功
+			const tryUpdateSize = (retryCount = 0) => {
+				setTimeout(async () => {
+					const success = await this.updateCanvasActualSize();
+					if (!success && retryCount < 3) {
+						// 如果失败且未超过重试次数，继续重试
+						console.log(`Canvas尺寸更新失败，重试 ${retryCount + 1}/3`);
+						tryUpdateSize(retryCount + 1);
+					} else if (!success) {
+						console.error('Canvas尺寸更新失败，已达到最大重试次数');
+					}
+				}, 200 + retryCount * 100); // 每次重试增加延迟
+			};
+			tryUpdateSize();
+		});
 	}
 };
 </script>

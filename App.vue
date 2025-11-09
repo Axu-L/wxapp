@@ -50,7 +50,7 @@
 	page {
 		position: relative;
 		min-height: 100vh;
-		background-image: url('https://raw.githubusercontent.com/Axu-L/picx-images-hosting/master/backgroud.szcdhwgs0.webp');
+		background-image: url('https://axuxtl.xyz/wxapp-img/backgroud.png');
 		background-size: cover;
 		background-repeat: no-repeat;
 		background-position: center;

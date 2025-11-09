@@ -5,7 +5,7 @@
 		  <!-- 背景图 -->
 		  <image 
 		    class="bg-image" 
-		    src="https://Axu-L.github.io/picx-images-hosting/石子路径.6pnxaebvw3.webp" 
+		    src="https://axuxtl.xyz/wxapp-img/%E7%9F%B3%E5%AD%90%E8%B7%AF%E5%BE%84.png" 
 		    mode="scaleToFill"
 		  ></image>
 		  
@@ -13,22 +13,22 @@
 		  <view class="content">
 			  <!-- 名人鉴 -->
 		    <view class="item" style="margin-top: 60rpx; margin-left: 100rpx;" @click="gotoCelebrity">
-		    	<image src="https://Axu-L.github.io/picx-images-hosting/名人鉴.70ar3jqipt.webp" mode="heightFix"></image>
+		    	<image src="https://axuxtl.xyz/wxapp-img/%E5%90%8D%E4%BA%BA%E9%89%B4.png" mode="heightFix"></image>
 				<text style="padding: 0 30rpx;">名人鉴</text>
 		    </view>
 			<!-- 地生韵 -->
 			<view class="item" style="margin-top: 20rpx; margin-left: 450rpx;" @click="gotoSongs">
-				<image src="https://Axu-L.github.io/picx-images-hosting/素材/地生韵.1aperyl3tp.webp" mode="heightFix"></image>
+				<image src="https://axuxtl.xyz/wxapp-img/%E5%9C%B0%E7%94%9F%E9%9F%B5.png" mode="heightFix"></image>
 				<text>地生韵</text>
 			</view>
 			<!-- DIY -->
 			<view class="item" style="margin-top: 100rpx; margin-left: 100rpx;" @click="gotoDIY">
-				<image src="https://Axu-L.github.io/picx-images-hosting/DIY.9dddkr0vso.webp" mode="heightFix"></image>
+				<image src="https://axuxtl.xyz/wxapp-img/DIY.png" mode="heightFix"></image>
 				<text style="padding-left: 50rpx;">DIY</text>
 			</view>
 			<!-- 3D预览 -->
 			<view class="item" style="margin-top: 20rpx; margin-left: 450rpx;" @click="goto3D">
-				<image src="https://Axu-L.github.io/picx-images-hosting/名人鉴.70ar3jqipt.webp" mode="heightFix"></image>
+				<image src="https://axuxtl.xyz/wxapp-img/%E5%9C%B0%E7%94%9F%E9%9F%B5.png" mode="heightFix"></image>
 				<text>3D预览</text>
 			</view>
 		  </view>

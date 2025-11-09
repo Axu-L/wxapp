@@ -7,7 +7,7 @@
 			<view class="preview-area">
 				<view class="canvas-wrapper" id="designView" @tap="unselectAllImages">
 					<view class="color-background" :style="{ backgroundColor: currentColor.color }">
-						<image class="bg-size-reference" src="https://axuxtl.xyz/wxapp-img/%E9%A9%AC%E5%85%8B%E6%9D%AF.png" mode="widthFix"></image>
+						<image class="bg-size-reference" src="https://axuxtl.xyz/wxapp-img/%E9%A9%AC%E5%85%8B%E6%9D%AF.png" mode="widthFix" @load="onReferenceImageLoad"></image>
 					</view>
 					
 					<view class="user-images-container">
@@ -84,7 +84,7 @@
 			</view>
 			
 			<canvas 
-				canvas-id="productRenderCanvas" 
+				type="2d" 
 				id="productRenderCanvas" 
 				:style="{ 
 					width: canvasWidth + 'px', 
@@ -282,42 +282,36 @@
 		},
 
 		onReady() {
+			// 保留 onReady 作为备用，以防 @load 失败
 			this.getCanvasSize();
 		},
 
 		methods: {
-			// 
-			// -----------------------------------------------------------------
-			// 🚀【核心修复】 🚀
-			// 辅助方法：下载网络图片（解决 Canvas 无法绘制网络图的问题）
-			// -----------------------------------------------------------------
-			//
+			// 修改 2: 新增 @load 事件处理器
+			onReferenceImageLoad() {
+				// 这是获取画布尺寸最可靠的时机
+				this.getCanvasSize();
+			},
+			
+			// 辅助方法：下载网络图片（已修复）
 			async downloadImageForCanvas(url) {
-			    // 1. 如果不是网络图片，直接返回
 			    if (!url || (!url.startsWith('http:') && !url.startsWith('https:'))) {
 					return url;
 				} 
 			    
 			    try {
-					// 2. 【BUG修复】: uni.downloadFile 返回的是 [err, res] 数组
 			        const [err, res] = await uni.downloadFile({ url: url });
-					
-					// 3. 检查下载错误
 					if (err) {
 						console.error('Download exception for:', url, err);
 						return null;
 					}
-
-			        // 4. 检查状态码
 			        if (res.statusCode === 200) {
-			            return res.tempFilePath; // 返回本地临时文件路径
+			            return res.tempFilePath;
 			        } else {
-						// 状态码不是200
 						console.error('Download failed (status not 200):', url, res);
 						return null;
 					}
 			    } catch (e) {
-					// 捕获 await 期间的其他异常
 			        console.error('Download general exception for:', url, e);
 			        return null;
 			    }
@@ -328,9 +322,10 @@
 				this.$nextTick(() => {
 					uni.createSelectorQuery()
 						.in(this)
-						.select('#designView') // 使用 id 精确获取尺寸
+						.select('#designView') 
 						.boundingClientRect(rect => {
-							if (rect) {
+							// 修改 3: 增加保护，确保获取到有效宽高
+							if (rect && rect.width > 0 && rect.height > 0) {
 								this.canvasWidth = rect.width;
 								this.canvasHeight = rect.height;
 							}
@@ -344,121 +339,176 @@
 				uni.navigateBack();
 			},
 			
-			//
-			// -----------------------------------------------------------------
-			// 🚀【核心功能】 🚀
-			// 核心图片生成和保存方法
-			// -----------------------------------------------------------------
-			//
+			// 核心图片生成和保存方法 (DPR 修复版)
 			async saveCustomDesignImage() {
 			    if (this.userImages.length === 0) {
 			        uni.showToast({ title: '请先完成设计', icon: 'none' });
 			        return;
 			    }
-
+			
 			    uni.showLoading({ title: '正在生成图片...' });
-
-			    // 1. 准备阶段：隐藏控制框，确保 DOM 更新
+			
 			    this.unselectAllImages(); 
-				this.isCapturing = true; // 隐藏控制框 (通过 v-show)
-			    await this.$nextTick(); // 等待 DOM 更新
-
-				// 确认使用 px 单位
+				this.isCapturing = true; 
+			    await this.$nextTick(); 
+			
+				// 获取逻辑尺寸 (px)
 				const w = this.canvasWidth;
 			    const h = this.canvasHeight;
 				
+				// 修复：如果此时宽高仍然无效（例如图片加载失败），则终止
 				if (w === 0 || h === 0) {
+					this.getCanvasSize(); // 再次尝试获取
+					await new Promise(resolve => setTimeout(resolve, 50)); // 等待 50ms
+					
+					// 再次检查
+					if (this.canvasWidth === 0 || this.canvasHeight === 0) {
+						uni.hideLoading();
+						this.isCapturing = false;
+						uni.showToast({ title: '画布尺寸获取失败，请重试', icon: 'none' });
+						return;
+					}
+				}
+			
+			    let canvasNode = null;
+				let dpr = 2; // 默认DPR
+				
+				try {
+					const systemInfo = uni.getSystemInfoSync();
+					dpr = systemInfo.pixelRatio; 
+
+					const query = uni.createSelectorQuery().in(this);
+					const res = await new Promise(resolve => {
+						query.select('#productRenderCanvas')
+							.fields({ node: true, size: true })
+							.exec(result => resolve(result[0]));
+					});
+					if (!res || !res.node) {
+						throw new Error('无法获取 Canvas Node');
+					}
+					canvasNode = res.node;
+				} catch (e) {
 					uni.hideLoading();
 					this.isCapturing = false;
-					uni.showToast({ title: '画布尺寸获取失败，请重试', icon: 'none' });
+					console.error(e);
+					uni.showToast({ title: '画布初始化失败', icon: 'none' });
 					return;
 				}
-
-			    // 2. 获取 CanvasContext
-			    const ctx = uni.createCanvasContext('productRenderCanvas', this);
 			    
-			    // 3. 绘制背景色 (底层)
-			    ctx.setFillStyle(this.currentColor.color);
+				const ctx = canvasNode.getContext('2d');
+				
+				// 设置 canvas 节点物理尺寸 (乘以 DPR)
+				canvasNode.width = w * dpr;
+				canvasNode.height = h * dpr;
+				
+				// 缩放整个画布 (DPR 适配)
+				ctx.scale(dpr, dpr); 
+				
+				ctx.imageSmoothingEnabled = true;
+				ctx.imageSmoothingQuality = 'high';
+				
+			    // 绘制背景色 (使用逻辑尺寸 w, h)
+			    ctx.fillStyle = this.currentColor.color;
 			    ctx.fillRect(0, 0, w, h);
 			    
-			    // 4. 遍历并绘制用户图片 (带上所有变换)
-			    for (const img of this.userImages) {
+			    // 遍历并绘制用户图片 (使用逻辑坐标)
+			    for (const imgData of this.userImages) {
 			        
-			        let localPath = await this.downloadImageForCanvas(img.url);
-					if (!localPath) continue; // 如果图片下载失败，跳过
+			        const localPath = await this.downloadImageForCanvas(imgData.url);
+					if (!localPath) continue; 
+			
+					try {
+						const img = canvasNode.createImage();
+						
+						await new Promise((resolve, reject) => {
+							img.onload = resolve;
+							img.onerror = reject;
+							img.src = localPath; 
+						});
 
-			        ctx.save(); 
-			        
-					// 关键：将原点移动到图片的中心点 (实现围绕中心旋转和缩放)
-			        const centerX = img.x + img.width / 2;
-			        const centerY = img.y + img.height / 2;
-			        ctx.translate(centerX, centerY); 
-			        ctx.rotate(img.rotation * Math.PI / 180); 
-			        ctx.scale(img.scale, img.scale);
-			        ctx.setGlobalAlpha(img.opacity);
-			        
-			        // 绘制图片（注意：绘制坐标是以新的中心点为原点的）
-			        ctx.drawImage(localPath, -img.width / 2, -img.height / 2, img.width, img.height);
-			        
-			        ctx.restore(); // 恢复状态
+						ctx.save();
+						const centerX = imgData.x + imgData.width / 2;
+						const centerY = imgData.y + imgData.height / 2;
+						ctx.translate(centerX, centerY); 
+						ctx.rotate(imgData.rotation * Math.PI / 180); 
+						ctx.scale(imgData.scale, imgData.scale);
+						ctx.globalAlpha = imgData.opacity; 
+						
+						ctx.drawImage(img, -imgData.width / 2, -imgData.height / 2, imgData.width, imgData.height);
+						
+						ctx.restore();
+					} catch (e) {
+						console.error("绘制图层失败", e);
+					}
 			    }
-
-			    // 5. 绘制产品遮罩 (最上层)
+			
+			    // 绘制产品遮罩 (使用逻辑尺寸 w, h)
 			    const maskUrl = 'https://axuxtl.xyz/wxapp-img/%E9%A9%AC%E5%85%8B%E6%9D%AF.png';
 			    const maskLocalPath = await this.downloadImageForCanvas(maskUrl);
 			    
 				if (maskLocalPath) {
-					ctx.setGlobalAlpha(1); // 恢复不透明度
-			    	ctx.drawImage(maskLocalPath, 0, 0, w, h);
+					try {
+						const maskImg = canvasNode.createImage();
+						await new Promise((resolve, reject) => {
+							maskImg.onload = resolve;
+							maskImg.onerror = reject;
+							maskImg.src = maskLocalPath;
+						});
+						
+						ctx.globalAlpha = 1; 
+						ctx.drawImage(maskImg, 0, 0, w, h);
+					} catch (e) {
+						console.error("绘制遮罩失败", e);
+					}
 				}
 			    
-			    // 6. 导出图片 (关键：在 draw 的回调中执行导出)
-			    ctx.draw(false, () => { // false 表示非增量绘制
-			        uni.canvasToTempFilePath({
-			            canvasId: 'productRenderCanvas',
-			            fileType: 'png', 
-			            quality: 1, 
-			            success: (res) => {
-			                uni.hideLoading();
-							this.isCapturing = false; // 恢复控制框
-			                const tempFilePath = res.tempFilePath;
-			                
-			                // 7. 提示用户保存图片
-			                uni.showModal({
-			                    title: '设计完成',
-			                    content: '图片已生成，是否保存到相册？',
-			                    confirmText: '保存',
-			                    success: (modalRes) => {
-			                        if (modalRes.confirm) {
-			                            uni.saveImageToPhotosAlbum({
-			                                filePath: tempFilePath,
-			                                success: () => {
-			                                    uni.showToast({ title: '保存成功', icon: 'success' });
-			                                },
-			                                fail: (err) => {
-			                                    console.error('保存图片到相册失败', err);
-			                                    uni.showModal({
-			                                        title: '保存失败',
-			                                        content: '请检查是否开启了相册权限。',
-			                                        showCancel: false
-			                                    });
-			                                }
-			                            });
-			                        }
+			    // 导出图片
+			    uni.canvasToTempFilePath({
+			        canvas: canvasNode, 
+			        fileType: 'png', 
+			        quality: 1, 
+					destWidth: w * dpr, // 导出物理像素
+					destHeight: h * dpr, // 导出物理像素
+			        success: (res) => {
+			            uni.hideLoading();
+						this.isCapturing = false; // 恢复控制框
+			            const tempFilePath = res.tempFilePath;
+			            
+			            // 提示用户保存图片
+			            uni.showModal({
+			                title: '设计完成',
+			                content: '图片已生成，是否保存到相册？',
+			                confirmText: '保存',
+			                success: (modalRes) => {
+			                    if (modalRes.confirm) {
+			                        uni.saveImageToPhotosAlbum({
+			                            filePath: tempFilePath,
+			                            success: () => {
+			                                uni.showToast({ title: '保存成功', icon: 'success' });
+			                            },
+			                            fail: (err) => {
+			                                console.error('保存图片到相册失败', err);
+			                                uni.showModal({
+			                                    title: '保存失败',
+			                                    content: '请检查是否开启了相册权限。',
+			                                    showCancel: false
+			                                });
+			                            }
+			                        });
 			                    }
-			                });
-			            },
-			            fail: (err) => {
-			                uni.hideLoading();
-							this.isCapturing = false; // 恢复控制框
-			                console.error('Canvas 导出失败', err);
-			                uni.showToast({ title: '图片生成失败', icon: 'none' });
-			            }
-			        }, this); // 必须传入 this
-			    });
+			                }
+			            });
+			        },
+			        fail: (err) => {
+			            uni.hideLoading();
+						this.isCapturing = false; 
+			            console.error('Canvas 2D 导出失败', err);
+			            uni.showToast({ title: '图片生成失败', icon: 'none' });
+			        }
+			    }, this); 
 			},
 
-			// 暂时保存设计 (沿用提示逻辑)
+			// 暂时保存设计
 			tempSaveDesign() {
 				if (this.userImages.length === 0) {
 					uni.showToast({ title: '请先添加图片', icon: 'none' });
@@ -471,14 +521,14 @@
 				}, 1000);
 			},
 			
-			// 去购买 (跳转到订单确认页)
+			// 去购买
 			goToPurchase() {
 				if (this.userImages.length === 0) {
 					uni.showToast({ title: '请先完成设计', icon: 'none' });
 					return;
 				}
 				uni.navigateTo({
-					url: '/pages/orderConfirm/orderConfirm?designId=xxx' // 示例路径
+					url: '/pages/orderConfirm/orderConfirm?designId=xxx' 
 				});
 			},
 
@@ -487,7 +537,7 @@
 				this.currentColorIndex = index;
 			},
 			
-			// 添加精选图案 (新增)
+			// 添加精选图案
 			addPredefinedPattern(url) {
 				this.addUserImage(url);
 				uni.showToast({
@@ -513,7 +563,7 @@
 				});
 			},
 
-			// 添加用户图片 (通用逻辑)
+			// 添加用户图片
 			addUserImage(url) {
 				if (this.canvasWidth === 0) {
 					this.getCanvasSize();
@@ -778,6 +828,7 @@
 </script>
 
 <style lang="scss" scoped>
+	/* 样式部分保持不变 */
 	.diy-container {
 		width: 100%;
 		min-height: 100vh;
@@ -912,7 +963,6 @@
 		background: #2196F3;
 	}
 
-	/* 工具栏 */
 	.toolbar {
 		margin: 0 15px 10px;
 	}
@@ -932,7 +982,6 @@
 		margin-bottom: 10px;
 	}
 
-	/* 颜色列表 */
 	.color-list {
 		display: flex;
 		gap: 8px;
@@ -946,7 +995,6 @@
 		}
 	}
 
-	/* 精选图案列表 (新增) */
 	.pattern-list {
 		display: flex;
 		gap: 12px;
@@ -1030,7 +1078,6 @@
 		white-space: nowrap;
 	}
 
-	/* 按钮组 */
 	.button-group-grid {
 		display: grid;
 		grid-template-columns: repeat(4, 1fr); 
@@ -1059,23 +1106,22 @@
 		border: none;
 	}
 	
-	/* 新增：保存图片的全宽按钮样式 */
 	.tool-btn-full {
 		display: flex;
-		flex-direction: row; /* 图标和文字水平排列 */
+		flex-direction: row; 
 		align-items: center;
 		justify-content: center;
 		width: 100%;
 		height: 40px;
 		padding: 10px 5px;
-		background: linear-gradient(135deg, #6a7f99 0%, #4a5c70 100%); /* 区分于主色调 */
+		background: linear-gradient(135deg, #6a7f99 0%, #4a5c70 100%); 
 		color: #fff;
 		border: none;
 		border-radius: 8px;
 		font-size: 14px;
 		font-weight: bold;
 		box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-		margin: 10px 0 0; /* 距离上方的四宫格 10px */
+		margin: 10px 0 0; 
 		line-height: 1; 
 	}
 	
@@ -1086,14 +1132,12 @@
 	.tool-btn-full .btn-icon {
 		font-size: 16px;
 		margin-bottom: 0;
-		margin-right: 5px; /* 图标和文字的间距 */
+		margin-right: 5px; 
 	}
 	
 	.tool-btn-full .btn-text {
 		font-size: 14px;
 	}
-	/* 按钮样式结束 */
-
 
 	.btn-icon {
 		font-size: 18px;
@@ -1105,7 +1149,6 @@
 		color: #fff;
 	}
 
-	/* 图层面板 */
 	.layers-panel {
 		background: #fff;
 		border-radius: 15px;
@@ -1157,7 +1200,6 @@
 		position: absolute; 
 		width: calc(100% - 30px); 
 	}
-
 
 	.layer-item {
 		display: flex;
@@ -1229,7 +1271,6 @@
 		font-size: 14px;
 	}
 
-	/* 透明度面板 */
 	.opacity-panel {
 		background: #fff;
 		border-radius: 15px;
@@ -1251,7 +1292,6 @@
 		margin-bottom: 15px;
 	}
 
-	/* 底部固定按钮栏 */
 	.footer-btns {
 		position: fixed;
 		bottom: 0;

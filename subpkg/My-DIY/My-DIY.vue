@@ -1,1250 +1,1080 @@
 <template>
-	<view class="diy-page">
-		<uni-nav-bar title="DIY定制" left-icon="left" fixed="true" :border="false"
-			@clickLeft="back" status-bar color="#333333" backgroundColor="#FFFBF5" />
-
-		<view class="content">
-			<!-- 3D预览区域 -->
-			<view class="preview-section">
-			<view class="section-title">360° 预览</view>
-			<view class="viewer-container">
-				<!-- 产品底图 -->
-				<view class="product-base" :style="{ backgroundColor: selectedColor }">
-					<image src="/static/cup-white.png" mode="aspectFit" class="cup-image" />
+	<view class="diy-container">
+		<view class="nav-bar" :style="{ paddingTop: statusBarHeight + 'px' }">
+			<view class="nav-content">
+				<view class="nav-left" @click="goBack">
+					<text class="iconfont icon-back">←</text>
 				</view>
-
-				<!-- Canvas画布层 -->
-				<view class="canvas-container" v-if="designImages.length > 0">
-					<canvas
-						canvas-id="design-canvas"
-						class="design-canvas"
-						:width="canvasPixelWidth"
-						:height="canvasPixelHeight"
-						:disable-scroll="true"
-						@touchstart="onCanvasTouchStart"
-						@touchmove="onCanvasTouchMove"
-						@touchend="onCanvasTouchEnd"
-					></canvas>
-
-					<!-- 控制按钮 -->
-					<view class="canvas-controls">
-						<view class="control-btn zoom-in" @click="zoomIn">
-							<uni-icons type="plus" size="20" color="#fff" />
-						</view>
-						<view class="control-btn zoom-out" @click="zoomOut">
-							<uni-icons type="minus" size="20" color="#fff" />
-						</view>
-						<view class="control-btn rotate" @click="rotate">
-							<uni-icons type="refresh" size="20" color="#fff" />
-						</view>
-						<view class="control-btn reset" @click="resetTransform">
-							<uni-icons type="undo" size="20" color="#fff" />
-						</view>
-					</view>
-
-					<!-- 变换信息提示 -->
-					<view class="transform-info">
-						<text>点击选择图层 · 拖拽移动 · 双指缩放 · 长按旋转</text>
-					</view>
-				</view>
-
-				<!-- 空状态提示 -->
-				<view v-else class="empty-state">
-					<uni-icons type="image" size="60" color="#D9BDA6" />
-					<text class="empty-text">请先选择或上传设计图案</text>
+				<view class="nav-title">DIY定制</view>
+				<view class="nav-right" @click="saveDesign">
+					<text class="save-btn">保存</text>
 				</view>
 			</view>
-			</view>
+		</view>
 
-			<!-- 设计工具区 -->
-			<view class="design-section">
-				<!-- 颜色选择 -->
-				<view class="tool-group">
-					<view class="tool-title">
-						<uni-icons type="color" size="20" color="#8B7355"></uni-icons>
-						<text>杯身颜色</text>
+		<view class="main-content">
+			<view class="preview-area">
+				<view class="canvas-wrapper">
+					<view class="color-background" :style="{ backgroundColor: currentColor.color }">
+						<image class="bg-size-reference" src="https://axuxtl.xyz/wxapp-img/%E9%A9%AC%E5%85%8B%E6%9D%AF.png" mode="widthFix"></image>
 					</view>
-					<scroll-view class="color-list" scroll-x>
-						<view
-							v-for="(color, index) in colorOptions"
-							:key="index"
-							:class="['color-item', selectedColor === color.value ? 'active' : '']"
-							:style="{ backgroundColor: color.value }"
-							@click="selectColor(color.value)"
+					
+					<view class="user-images-container">
+						<view 
+							v-for="(img, index) in userImages" 
+							:key="img.id"
+							class="user-image-wrapper"
+							:class="{ 'active': selectedImageIndex === index }"
+							:style="{
+								left: img.x + 'px',
+								top: img.y + 'px',
+								width: img.width + 'px',
+								height: img.height + 'px',
+								transform: 'rotate(' + img.rotation + 'deg) scale(' + img.scale + ')',
+								opacity: img.opacity,
+								zIndex: 10 + index // zIndex 根据数组顺序递增
+							}"
+							@touchstart="handleTouchStart($event, index)"
+							@touchmove.stop.prevent="handleTouchMove($event, index)"
+							@touchend="handleTouchEnd"
+							@tap="selectImage(index)"
 						>
-							<view v-if="selectedColor === color.value" class="check-icon">✓</view>
+							<image class="user-image" :src="img.url" mode="aspectFit"></image>
 						</view>
-					</scroll-view>
-				</view>
-
-				<!-- 图案上传和管理 -->
-				<view class="tool-group">
-					<view class="tool-title">
-						<uni-icons type="image" size="20" color="#8B7355"></uni-icons>
-						<text>设计图案 ({{designImages.length}}张)</text>
 					</view>
-
-					<!-- 已上传的图片列表 -->
-					<view v-if="designImages.length > 0" class="uploaded-images">
-						<view
-							v-for="(image, displayIndex) in reversedDesignImages"
-							:key="image.id"
-							:class="['uploaded-image-item', selectedImageId === image.id ? 'active' : '']"
-							@click="selectImage(image.id)"
-						>
-							<image :src="image.url" mode="aspectFit"></image>
-							<view class="image-info">
-								<text>图层{{designImages.length - displayIndex}}</text>
-								<view class="image-actions">
-									<view class="action-btn move-up" @click.stop="moveLayerUp(displayIndex)" :class="{disabled: displayIndex === 0}">
-										<uni-icons type="top" size="16" color="#666" />
-									</view>
-									<view class="action-btn move-down" @click.stop="moveLayerDown(displayIndex)" :class="{disabled: displayIndex === designImages.length - 1}">
-										<uni-icons type="bottom" size="16" color="#666" />
-									</view>
-									<view class="action-btn delete" @click.stop="removeImage(image.id)">
-										<uni-icons type="closeempty" size="16" color="#ff4757" />
-									</view>
-								</view>
+					
+					<image class="product-mask" src="https://axuxtl.xyz/wxapp-img/%E9%A9%AC%E5%85%8B%E6%9D%AF.png" mode="aspectFit"></image>
+				
+					<view 
+						v-if="selectedImage" 
+						class="control-frame-container" 
+						:style="{
+							left: selectedImage.x + 'px',
+							top: selectedImage.y + 'px',
+							width: selectedImage.width + 'px',
+							height: selectedImage.height + 'px',
+							transform: 'rotate(' + selectedImage.rotation + 'deg) scale(' + selectedImage.scale + ')',
+							zIndex: 1001 + selectedImageIndex // 确保选中框在所有图片之上
+						}"
+					>
+						<view class="control-frame">
+							<view 
+								class="control-btn delete-btn" 
+								:style="{ transform: 'scale(' + (1 / selectedImage.scale) + ')' }"
+								@tap.stop="deleteImage(selectedImageIndex)"
+							>
+								<text class="icon">×</text>
+							</view>
+							
+							<view 
+								class="control-btn rotate-btn" 
+								:style="{ transform: 'scale(' + (1 / selectedImage.scale) + ')' }"
+								@touchstart.stop="startRotate($event, selectedImageIndex)"
+								@touchmove.stop="rotating($event, selectedImageIndex)"
+								@touchend.stop="endRotate"
+							>
+								<text class="icon">↻</text>
+							</view>
+							
+							<view 
+								class="control-btn scale-btn" 
+								:style="{ transform: 'scale(' + (1 / selectedImage.scale) + ')' }"
+								@touchstart.stop="startScale($event, selectedImageIndex)"
+								@touchmove.stop="scaling($event, selectedImageIndex)"
+								@touchend.stop="endScale"
+							>
+								<text class="icon">⇲</text>
 							</view>
 						</view>
 					</view>
-
-					<!-- 上传按钮 -->
-					<view class="upload-area">
-						<button class="upload-btn" @click="uploadDesign">
-							<uni-icons type="plus" size="30" color="#D9BDA6"></uni-icons>
-							<text>添加图案</text>
-						</button>
-					</view>
-
-					<view class="upload-tips">
-						支持 JPG、PNG 格式，建议尺寸 800x600px<br>
-						可上传多张图片，支持调整图层顺序
-					</view>
-				</view>
-
-				<!-- 预设图案（可选） -->
-				<view class="tool-group">
-					<view class="tool-title">
-						<uni-icons type="star" size="20" color="#8B7355"></uni-icons>
-						<text>精选图案</text>
-					</view>
-					<scroll-view class="pattern-list" scroll-x>
-						<view
-							v-for="(pattern, index) in presetPatterns"
-							:key="index"
-							class="pattern-item"
-							@click="selectPattern(pattern.url)"
-						>
-							<image :src="pattern.url" mode="aspectFit"></image>
-							<text>{{ pattern.name }}</text>
-						</view>
-					</scroll-view>
+					
 				</view>
 			</view>
 
-			<!-- 底部操作 -->
-			<view class="footer-actions">
-				<button class="action-btn save-btn" @click="saveDraft">
-					<uni-icons type="folder-add" size="20" color="#8B7355"></uni-icons>
-					<text>保存草稿</text>
-				</button>
-				<button class="action-btn buy-btn" @click="addToCart">
-					<uni-icons type="cart" size="20" color="#fff"></uni-icons>
-					<text>加入购物车</text>
-				</button>
+			<view class="toolbar">
+				<view class="tool-section">
+					<view class="section-title">🎨 选择颜色</view>
+					<scroll-view class="color-list" scroll-x="true" enable-flex>
+						<view v-for="(color, index) in colors" :key="index" class="color-item"
+							:class="{ 'active': currentColorIndex === index }" @click="changeColor(index)">
+							<view class="color-preview" :style="{ backgroundColor: color.color }"></view>
+							<text class="color-name">{{ color.name }}</text>
+						</view>
+					</scroll-view>
+				</view>
+
+				<view class="tool-section">
+					<view class="section-title">编辑工具</view>
+					<view class="button-group-grid">
+						<button class="tool-btn" @click="uploadImage">
+							<text class="btn-icon">📤</text>
+							<text class="btn-text">上传图片</text>
+						</button>
+						<button class="tool-btn" @click="showLayers = !showLayers">
+							<text class="btn-icon">📋</text>
+							<text class="btn-text">图层 ({{ userImages.length }})</text>
+						</button>
+						<button class="tool-btn" @click="clearAllImages">
+							<text class="btn-icon">🗑️</text>
+							<text class="btn-text">清空</text>
+						</button>
+						<button class="tool-btn" @click="adjustOpacity">
+							<text class="btn-icon">🔆</text>
+							<text class="btn-text">透明度</text>
+						</button>
+					</view>
+				</view>
+
+				<view v-if="showLayers" class="layers-panel">
+					<view class="panel-header">
+						<text class="panel-title">图层管理</text>
+						<text class="close-btn" @click="showLayers = false">×</text>
+					</view>
+					<transition-group name="layer-list" tag="view" class="layers-list">
+						<view v-for="(img, reversedIndex) in reversedUserImages" :key="img.id" class="layer-item"
+							:class="{ 'active': selectedImageIndex === img.originalIndex }" @click="selectImage(img.originalIndex)">
+							<image class="layer-thumb" :src="img.url" mode="aspectFill"></image>
+							<text class="layer-name">图层 {{ img.originalIndex + 1 }}</text>
+							<view class="layer-actions">
+								<text 
+									class="action-btn" 
+									:class="{ 'disabled': img.originalIndex === userImages.length - 1 }"
+									@click.stop="moveLayerUp(img.originalIndex)"
+								>↑</text>
+								<text 
+									class="action-btn" 
+									:class="{ 'disabled': img.originalIndex === 0 }"
+									@click.stop="moveLayerDown(img.originalIndex)"
+								>↓</text>
+								<text class="action-btn delete" @click.stop="deleteImage(img.originalIndex)">×</text>
+							</view>
+						</view>
+						<view v-if="userImages.length === 0" class="empty-tip" key="empty-tip">
+							暂无图层，请上传图片
+						</view>
+					</transition-group>
+				</view>
+
+				<view v-if="showOpacity" class="opacity-panel">
+					<view class="panel-header">
+						<text class="panel-title">透明度调节</text>
+						<text class="close-btn" @click="showOpacity = false">×</text>
+					</view>
+					<view class="opacity-control">
+						<text class="opacity-label">{{ Math.round(currentOpacity * 100) }}%</text>
+						<slider :value="currentOpacity * 100" @change="onOpacityChange" min="0" max="100"
+							activeColor="#D9BDA6" block-size="20"></slider>
+					</view>
+				</view>
 			</view>
 		</view>
 	</view>
 </template>
 
 <script>
-export default {
-	components: {
-
-	},
-	computed: {
-		// 反转图片列表显示顺序，新图片显示在上方
-		reversedDesignImages() {
-			return [...this.designImages].reverse();
-		}
-	},
+	export default {
 		data() {
-		return {
-			// 选中的颜色
-			selectedColor: '#FFFFFF',
-			// 设计图案列表 - 支持多张图片
-			designImages: [], // 图片数组，每个元素包含 {url, transform, id, zIndex}
-			selectedImageId: null, // 当前选中的图片ID
-			nextImageId: 1, // 下一个图片ID
+			return {
+				statusBarHeight: 0,
+				canvasWidth: 0,
+				canvasHeight: 0,
 
-			// Canvas相关状态
-			canvasWidth: 600,  // Canvas逻辑宽度（CSS显示尺寸）
-			canvasHeight: 600, // Canvas逻辑高度（CSS显示尺寸）
-			canvasPixelWidth: 600,  // Canvas实际像素宽度（用于width属性）
-			canvasPixelHeight: 600, // Canvas实际像素高度（用于height属性）
-			pixelRatio: 2, // 设备像素比
+				// 颜色配置
+				colors: [{
+						name: '白色',
+						color: '#FFFFFF'
+					},
+					{
+						name: '黑色',
+						color: '#2C2C2C'
+					},
+					{
+						name: '红色',
+						color: '#E74C3C'
+					},
+					{
+						name: '蓝色',
+						color: '#3498DB'
+					},
+					{
+						name: '绿色',
+						color: '#2ECC71'
+					},
+					{
+						name: '黄色',
+						color: '#F1C40F'
+					},
+					{
+						name: '粉色',
+						color: '#FF69B4'
+					},
+					{
+						name: '紫色',
+						color: '#9B59B6'
+					},
+				],
+				currentColorIndex: 0,
 
-			// 触摸状态
-			touchStart: null,
-			lastDistance: 0,
-			lastRotation: 0,
-			isDragging: false,
-			isScaling: false,
-			isRotating: false,
-			// 颜色选项
-			colorOptions: [
-				{ name: '纯白', value: '#FFFFFF' },
-				{ name: '米黄', value: '#F5E6D3' },
-				{ name: '粉色', value: '#FFB6C1' },
-				{ name: '天蓝', value: '#87CEEB' },
-				{ name: '薄荷绿', value: '#98D98E' },
-				{ name: '淡紫', value: '#D8BFD8' },
-				{ name: '珊瑚橙', value: '#FF7F50' },
-				{ name: '浅灰', value: '#D3D3D3' }
-			],
-			// 预设图案
-			presetPatterns: [
-				{ name: '李白诗句', url: '/static/c1.png' },
-				{ name: '杜甫诗句', url: '/static/c2.png' },
-				{ name: '苏轼诗句', url: '/static/c3.png' },
-				{ name: '梅花', url: '/static/c4.png' },
-				{ name: '竹子', url: '/static/c5.png' },
-				{ name: '山水', url: '/static/c6.png' }
-			]
-		};
-	},
-	methods: {
-		back() {
-			uni.navigateBack({
-				delta: 1
-			});
+				// 用户上传的图片
+				userImages: [], // 数组顺序：index 0 = z-index 10 (最底层)
+				selectedImageIndex: -1,
+				imageIdCounter: 0,
+
+				// 触摸操作相关
+				touchStartX: 0,
+				touchStartY: 0,
+				initialX: 0,
+				initialY: 0,
+				isMoving: false,
+
+				// 旋转相关
+				isRotating: false,
+				rotateStartAngle: 0,
+				initialRotation: 0,
+
+				// 缩放相关
+				isScaling: false,
+				scaleStartDistance: 0,
+				initialScale: 1,
+
+				// UI控制
+				showLayers: false,
+				showOpacity: false,
+				currentOpacity: 1,
+			}
 		},
 
-		// 将显示索引转换为实际数组索引
-		getRealIndex(displayIndex) {
-			return this.designImages.length - 1 - displayIndex;
+		computed: {
+			currentColor() {
+				return this.colors[this.currentColorIndex];
+			},
+			selectedImage() {
+				if (this.selectedImageIndex < 0 || !this.userImages[this.selectedImageIndex]) {
+					return null;
+				}
+				return this.userImages[this.selectedImageIndex];
+			},
+			// 【新增】反转的图层数组，用于在 UI 上显示
+			reversedUserImages() {
+				// 创建一个新数组，包含原始索引，然后反转
+				return this.userImages.map((img, index) => ({
+					...img,
+					originalIndex: index
+				})).reverse();
+			}
 		},
 
-		// 选择颜色
-		selectColor(color) {
-			this.selectedColor = color;
+		onLoad() {
+			// 获取状态栏高度
+			const systemInfo = uni.getSystemInfoSync();
+			this.statusBarHeight = systemInfo.statusBarHeight || 0;
 		},
 
-		// 上传自定义图案
-		uploadDesign() {
-			uni.chooseImage({
-				count: 9, // 最多允许9张图片
-				sizeType: ['compressed'],
-				sourceType: ['album', 'camera'],
-				success: (res) => {
-					// 批量添加图片
-					res.tempFilePaths.forEach(url => {
-						this.addImageToCanvas(url, '上传');
-					});
-				},
-				fail: () => {
+		onReady() {
+			// 获取画布尺寸
+			this.getCanvasSize();
+		},
+
+		methods: {
+			// 获取画布尺寸
+			getCanvasSize() {
+				uni.createSelectorQuery()
+					.in(this)
+					.select('.canvas-wrapper')
+					.boundingClientRect(rect => {
+						if (rect) {
+							this.canvasWidth = rect.width;
+							this.canvasHeight = rect.height;
+						}
+					})
+					.exec();
+			},
+
+			// 返回
+			goBack() {
+				uni.navigateBack();
+			},
+
+			// 保存设计
+			saveDesign() {
+				if (this.userImages.length === 0) {
 					uni.showToast({
-						title: '上传失败',
+						title: '请先添加图片',
 						icon: 'none'
 					});
+					return;
 				}
-			});
-		},
 
-		// 选择图片
-		selectImage(imageId) {
-			this.selectedImageId = imageId;
-			// 重新绘制所有图片，包括选中状态
-			this.drawAllImages();
-			uni.showToast({
-				title: '已选择该图层',
-				icon: 'none',
-				duration: 1000
-			});
-		},
+				uni.showLoading({
+					title: '保存中...'
+				});
 
-		// 移除图片
-		async removeImage(imageId) {
-			const index = this.designImages.findIndex(img => img.id === imageId);
-			if (index !== -1) {
+				// 这里可以实现将设计保存到云端或本地的逻辑
+				setTimeout(() => {
+					uni.hideLoading();
+					uni.showToast({
+						title: '保存成功',
+						icon: 'success'
+					});
+				}, 1000);
+			},
+
+			// 切换颜色
+			changeColor(index) {
+				this.currentColorIndex = index;
+			},
+
+			// 上传图片
+			uploadImage() {
+				uni.chooseImage({
+					count: 1,
+					sizeType: ['compressed'],
+					sourceType: ['album', 'camera'],
+					success: (res) => {
+						const tempFilePath = res.tempFilePaths[0];
+						this.addUserImage(tempFilePath);
+					},
+					fail: (err) => {
+						console.error('选择图片失败', err);
+					}
+				});
+			},
+
+			// 添加用户图片
+			addUserImage(url) {
+				// 确保 canvas 尺寸已获取
+				if (this.canvasWidth === 0) {
+					this.getCanvasSize();
+					// 稍作延迟再次尝试
+					setTimeout(() => this.addUserImage(url), 100);
+					return;
+				}
+				
+				// 计算图片大小为画布的1/3
+				const imageSize = Math.min(this.canvasWidth, this.canvasHeight) / 3 || 120;
+
+				// 计算居中位置
+				const centerX = (this.canvasWidth - imageSize) / 2 || 100;
+				const centerY = (this.canvasHeight - imageSize) / 2 || 150;
+
+				const newImage = {
+					id: this.imageIdCounter++,
+					url: url,
+					x: centerX,
+					y: centerY,
+					width: imageSize,
+					height: imageSize,
+					rotation: 0,
+					scale: 1,
+					opacity: 1
+				};
+
+				this.userImages.push(newImage);
+				this.selectedImageIndex = this.userImages.length - 1;
+			},
+
+			// 选择图片
+			selectImage(index) {
+				this.selectedImageIndex = index;
+			},
+
+			// 删除图片
+			deleteImage(index) {
 				uni.showModal({
-					title: '提示',
+					title: '确认删除',
 					content: '确定要删除这张图片吗？',
-					success: async (res) => {
+					success: (res) => {
 						if (res.confirm) {
-							this.designImages.splice(index, 1);
-							if (this.selectedImageId === imageId) {
-								this.selectedImageId = this.designImages.length > 0 ? this.designImages[0].id : null;
+							this.userImages.splice(index, 1);
+							if (this.selectedImageIndex === index) {
+								this.selectedImageIndex = -1; // 删除后取消选中
+							} else if (this.selectedImageIndex > index) {
+								this.selectedImageIndex -= 1; // 调整选中索引
 							}
-
-							// 删除图片后重新分配zIndex
-							if (this.designImages.length > 0) {
-								await this.$nextTick();
-								this.updateZIndexByDisplayOrder();
-							}
-
-							this.drawAllImages();
 						}
 					}
 				});
-			}
-		},
+			},
 
-		// 上移图层 (在显示列表中上移)
-		async moveLayerUp(displayIndex) {
-			if (displayIndex > 0) {
-				// 计算实际数组中的索引
-				// displayIndex = 0 对应 designImages[designImages.length - 1]
-				// displayIndex = 1 对应 designImages[designImages.length - 2]
-				const currentIndex = this.designImages.length - 1 - displayIndex;
-				const targetIndex = this.designImages.length - displayIndex; // 上移一位
+			// 清空所有图片
+			clearAllImages() {
+				if (this.userImages.length === 0) {
+					uni.showToast({
+						title: '没有可清空的图片',
+						icon: 'none'
+					});
+					return;
+				}
 
-				// 在实际数组中交换位置 (相当于在显示列表中向上移动)
-				const temp = this.designImages[currentIndex];
-				this.designImages.splice(currentIndex, 1);
-				this.designImages.splice(targetIndex, 0, temp);
-
-				// 等待Vue更新计算属性，然后重新分配zIndex
-				await this.$nextTick();
-				this.updateZIndexByDisplayOrder();
-
-				this.drawAllImages();
-			}
-		},
-
-		// 下移图层 (在显示列表中下移)
-		async moveLayerDown(displayIndex) {
-			if (displayIndex < this.designImages.length - 1) {
-				// 计算实际数组中的索引
-				const currentIndex = this.designImages.length - 1 - displayIndex;
-				const targetIndex = this.designImages.length - 2 - displayIndex; // 下移一位
-
-				// 在实际数组中交换位置 (相当于在显示列表中向下移动)
-				const temp = this.designImages[currentIndex];
-				this.designImages.splice(currentIndex, 1);
-				this.designImages.splice(targetIndex, 0, temp);
-
-				// 等待Vue更新计算属性，然后重新分配zIndex
-				await this.$nextTick();
-				this.updateZIndexByDisplayOrder();
-
-				this.drawAllImages();
-			}
-		},
-
-		// 根据图层显示顺序重新分配zIndex
-		updateZIndexByDisplayOrder() {
-
-			this.designImages.forEach((image, realIndex) => {
-				const displayIndex = this.designImages.length - 1 - realIndex;
-				image.zIndex = this.designImages.length - displayIndex; // displayIndex越小，zIndex越大
-			});
-		},
-
-		// 选择预设图案
-		selectPattern(url) {
-			this.addImageToCanvas(url, '预设图案');
-		},
-
-		// 保存草稿
-		saveDraft() {
-			const draftData = {
-				color: this.selectedColor,
-				designs: this.designImages,
-				selectedImageId: this.selectedImageId,
-				timestamp: Date.now()
-			};
-
-			uni.setStorageSync('diy_draft', draftData);
-			uni.showToast({
-				title: '草稿已保存',
-				icon: 'success'
-			});
-		},
-
-		// 加入购物车
-		addToCart() {
-			if (this.designImages.length === 0) {
-				uni.showToast({
-					title: '请先添加图案',
-					icon: 'none'
+				uni.showModal({
+					title: '确认清空',
+					content: '确定要清空所有图片吗？',
+					success: (res) => {
+						if (res.confirm) {
+							this.userImages = [];
+							this.selectedImageIndex = -1;
+						}
+					}
 				});
-				return;
-			}
+			},
 
-			uni.showModal({
-				title: '定制确认',
-				content: `杯身颜色：${this.getColorName()}\n已添加 ${this.designImages.length} 张图案\n\n是否加入购物车？`,
-				confirmText: '加入购物车',
-				success: (res) => {
-					if (res.confirm) {
-						// 这里实现加入购物车逻辑
-						uni.showToast({
-							title: '已加入购物车',
-							icon: 'success'
-						});
+			// 触摸开始 - 移动图片
+			handleTouchStart(e, index) {
+				if (this.isRotating || this.isScaling) return;
 
-						setTimeout(() => {
-							uni.switchTab({
-								url: '/pages/user/user'
-							});
-						}, 1500);
-					}
-				}
-			});
-		},
+				this.isMoving = true;
+				this.selectedImageIndex = index;
+				this.touchStartX = e.touches[0].clientX;
+				this.touchStartY = e.touches[0].clientY;
+				this.initialX = this.userImages[index].x;
+				this.initialY = this.userImages[index].y;
+			},
 
-		// 获取颜色名称
-		getColorName() {
-			const color = this.colorOptions.find(c => c.value === this.selectedColor);
-			return color ? color.name : '自定义';
-		},
+			// 触摸移动 - 移动图片
+			handleTouchMove(e, index) {
+				if (!this.isMoving || this.isRotating || this.isScaling) return;
 
-		// 加载草稿
-		loadDraft() {
-			try {
-				const draft = uni.getStorageSync('diy_draft');
-				if (draft) {
-					this.selectedColor = draft.color || '#FFFFFF';
-					this.designImages = draft.designs || [];
-					this.selectedImageId = draft.selectedImageId || null;
-					// 重新绘制所有图片
-					if (this.designImages.length > 0) {
-						setTimeout(() => {
-							this.drawAllImages();
-						}, 100);
-					}
-				}
-			} catch (e) {
-				console.error('加载草稿失败', e);
-			}
-		},
+				const deltaX = e.touches[0].clientX - this.touchStartX;
+				const deltaY = e.touches[0].clientY - this.touchStartY;
 
-		// 添加图片到Canvas
-		async addImageToCanvas(url, source = '上传') {
-			// 确保Canvas尺寸已正确初始化
-			await this.ensureCanvasSize();
+				this.userImages[index].x = this.initialX + deltaX;
+				this.userImages[index].y = this.initialY + deltaY;
+			},
 
-			const imageId = this.nextImageId++;
-			const newImage = {
-				id: imageId,
-				url: url,
-				transform: {
-					x: this.canvasWidth / 2,  // 默认居中
-					y: this.canvasHeight / 2,
-					width: Math.min(200, this.canvasWidth * 0.3),  // 自适应尺寸，不超过canvas的30%
-					height: Math.min(200, this.canvasHeight * 0.3),
-					rotation: 0,
-					scale: 1
-				},
-				zIndex: 0, // 临时zIndex，稍后会重新分配
-				source: source
-			};
+			// 触摸结束
+			handleTouchEnd() {
+				this.isMoving = false;
+			},
 
-			this.designImages.push(newImage);
-			this.selectedImageId = imageId;
-
-			// 等待Vue更新计算属性，然后重新分配zIndex
-			await this.$nextTick();
-			this.updateZIndexByDisplayOrder();
-
-			this.drawAllImages();
-
-			uni.showToast({
-				title: `${source}成功`,
-				icon: 'success'
-			});
-		},
-
-		// 确保Canvas尺寸已正确初始化
-		async ensureCanvasSize() {
-			// 直接调用updateCanvasActualSize方法
-			const success = await this.updateCanvasActualSize();
-			
-			// 如果获取失败，使用默认值
-			if (!success && (!this.canvasWidth || this.canvasWidth === 600 || this.canvasWidth === 345)) {
-				const systemInfo = uni.getSystemInfoSync();
-				const screenWidth = systemInfo.windowWidth;
-				const canvasSize = Math.floor(screenWidth * 0.8);
-				this.canvasWidth = canvasSize;
-				this.canvasHeight = canvasSize;
+			// 开始旋转
+			startRotate(e, index) {
+				this.isRotating = true;
+				this.selectedImageIndex = index;
 				
-				if (!this.pixelRatio) {
-					this.pixelRatio = systemInfo.pixelRatio || 2;
-				}
-				this.canvasPixelWidth = canvasSize * this.pixelRatio;
-				this.canvasPixelHeight = canvasSize * this.pixelRatio;
+				const img = this.userImages[index];
+				// 【修复】旋转和缩放的中心点应该是相对于画布的绝对中心
+				const canvasRect = uni.createSelectorQuery().in(this).select('.canvas-wrapper').boundingClientRect();
+				canvasRect.exec(rect => {
+					if (!rect[0]) return;
+					const canvasX = rect[0].left;
+					const canvasY = rect[0].top;
+					
+					const centerX = canvasX + img.x + (img.width / 2);
+					const centerY = canvasY + img.y + (img.height / 2);
+					
+					const touchX = e.touches[0].clientX;
+					const touchY = e.touches[0].clientY;
+					
+					this.rotateStartAngle = Math.atan2(touchY - centerY, touchX - centerX);
+					this.initialRotation = img.rotation;
+				});
+			},
+
+			// 旋转中
+			rotating(e, index) {
+				if (!this.isRotating) return;
 				
-				console.log('Canvas尺寸使用默认值:', this.canvasWidth, 'x', this.canvasHeight, '像素尺寸:', this.canvasPixelWidth, 'x', this.canvasPixelHeight);
-			}
-		},
+				const img = this.userImages[index];
+				const canvasRect = uni.createSelectorQuery().in(this).select('.canvas-wrapper').boundingClientRect();
+				canvasRect.exec(rect => {
+					if (!rect[0]) return;
+					const canvasX = rect[0].left;
+					const canvasY = rect[0].top;
 
-		// 绘制所有图片（按zIndex排序）
-		async drawAllImages() {
-			if (this.designImages.length === 0) return;
+					const centerX = canvasX + img.x + (img.width / 2);
+					const centerY = canvasY + img.y + (img.height / 2);
+					
+					const touchX = e.touches[0].clientX;
+					const touchY = e.touches[0].clientY;
+					
+					const currentAngle = Math.atan2(touchY - centerY, touchX - centerX);
+					const deltaAngle = (currentAngle - this.rotateStartAngle) * (180 / Math.PI);
+					
+					this.userImages[index].rotation = this.initialRotation + deltaAngle;
+				});
+			},
 
-			try {
-				const ctx = uni.createCanvasContext('design-canvas', this);
+			// 结束旋转
+			endRotate() {
+				this.isRotating = false;
+			},
 
-				// 清除画布（使用像素尺寸）
-				ctx.clearRect(0, 0, this.canvasPixelWidth, this.canvasPixelHeight);
-
-				// 按zIndex排序绘制图片
-				const sortedImages = [...this.designImages].sort((a, b) => a.zIndex - b.zIndex);
-
-				for (const image of sortedImages) {
-					const { x, y, width, height, rotation } = image.transform;
-
-					// 将逻辑坐标转换为像素坐标
-					const pixelX = x * this.pixelRatio;
-					const pixelY = y * this.pixelRatio;
-					const pixelWidth = width * this.pixelRatio;
-					const pixelHeight = height * this.pixelRatio;
-
-					// 保存状态
-					ctx.save();
-
-					// 移动到图片中心（使用像素坐标）
-					ctx.translate(pixelX, pixelY);
-					ctx.rotate(rotation * Math.PI / 180);
-
-					// 绘制图片（使用像素尺寸）
-					ctx.drawImage(image.url, -pixelWidth/2, -pixelHeight/2, pixelWidth, pixelHeight);
-
-					// 如果是选中的图片，绘制选中边框（使用像素坐标）
-					if (image.id === this.selectedImageId) {
-						this.drawSelectionBorder(ctx, -pixelWidth/2, -pixelHeight/2, pixelWidth, pixelHeight);
-					}
-
-					// 恢复状态
-					ctx.restore();
-				}
-
-				// 执行绘制
-				ctx.draw();
-			} catch (e) {
-				console.error('Canvas绘制失败', e);
-			}
-		},
-
-		// 绘制选中边框
-		drawSelectionBorder(ctx, x, y, width, height) {
-			// 设置边框样式
-			ctx.strokeStyle = '#D9BDA6'; // 主色调
-			ctx.lineWidth = 3;
-			ctx.setLineDash([8, 4]); // 虚线样式
-
-			// 绘制边框
-			ctx.strokeRect(x - 5, y - 5, width + 10, height + 10);
-
-			// 绘制四个角的方块
-			const cornerSize = 8;
-			const cornerOffset = 5;
-
-			// 左上角
-			ctx.fillStyle = '#D9BDA6';
-			ctx.fillRect(x - cornerSize - cornerOffset, y - cornerSize - cornerOffset, cornerSize, cornerSize);
-
-			// 右上角
-			ctx.fillRect(x + width + cornerOffset, y - cornerSize - cornerOffset, cornerSize, cornerSize);
-
-			// 左下角
-			ctx.fillRect(x - cornerSize - cornerOffset, y + height + cornerOffset, cornerSize, cornerSize);
-
-			// 右下角
-			ctx.fillRect(x + width + cornerOffset, y + height + cornerOffset, cornerSize, cornerSize);
-
-			// 重置虚线样式
-			ctx.setLineDash([]);
-		},
-
-		// Canvas触摸开始
-		onCanvasTouchStart(e) {
-			const touches = e.touches;
-			
-			// 触摸坐标是相对于Canvas元素的CSS坐标
-			// 需要转换为逻辑坐标（除以像素比），因为transform存储的是逻辑坐标
-			this.touchStart = {
-				x: touches[0].x / this.pixelRatio,
-				y: touches[0].y / this.pixelRatio
-			};
-
-			if (touches.length === 1) {
-				// 检查是否点击了某个图片
-				const touch = this.touchStart;
-				const clickedImage = this.getImageAtPosition(touch.x, touch.y);
-
-				if (clickedImage) {
-					// 如果点击了图片，选择该图片
-					this.selectImage(clickedImage.id);
-					this.isDragging = true;
-				} else {
-					// 如果没有点击到图片，取消选择
-					this.selectedImageId = null;
-					this.drawAllImages();
-					this.isDragging = false;
-				}
-			} else if (touches.length === 2) {
+			// 开始缩放
+			startScale(e, index) {
 				this.isScaling = true;
-				this.lastDistance = this.getDistance(touches[0], touches[1]);
-				this.lastRotation = this.getRotation(touches[0], touches[1]);
-			}
-		},
+				this.selectedImageIndex = index;
+				
+				const img = this.userImages[index];
+				const canvasRect = uni.createSelectorQuery().in(this).select('.canvas-wrapper').boundingClientRect();
+				canvasRect.exec(rect => {
+					if (!rect[0]) return;
+					const canvasX = rect[0].left;
+					const canvasY = rect[0].top;
+					
+					const centerX = canvasX + img.x + (img.width / 2);
+					const centerY = canvasY + img.y + (img.height / 2);
+					
+					const touchX = e.touches[0].clientX;
+					const touchY = e.touches[0].clientY;
+					
+					this.scaleStartDistance = Math.sqrt(
+						Math.pow(touchX - centerX, 2) + Math.pow(touchY - centerY, 2)
+					);
+					this.initialScale = img.scale;
+				});
+			},
 
-		// 获取指定位置的图片
-		getImageAtPosition(x, y) {
-			// 从上层到底层遍历图片（反向zIndex顺序）
-			const sortedImages = [...this.designImages].sort((a, b) => b.zIndex - a.zIndex);
+			// 缩放中
+			scaling(e, index) {
+				if (!this.isScaling) return;
+				
+				const img = this.userImages[index];
+				const canvasRect = uni.createSelectorQuery().in(this).select('.canvas-wrapper').boundingClientRect();
+				canvasRect.exec(rect => {
+					if (!rect[0]) return;
+					const canvasX = rect[0].left;
+					const canvasY = rect[0].top;
+				
+					const centerX = canvasX + img.x + (img.width / 2);
+					const centerY = canvasY + img.y + (img.height / 2);
+					
+					const touchX = e.touches[0].clientX;
+					const touchY = e.touches[0].clientY;
+					
+					const currentDistance = Math.sqrt(
+						Math.pow(touchX - centerX, 2) + Math.pow(touchY - centerY, 2)
+					);
+					
+					const scaleRatio = currentDistance / this.scaleStartDistance;
+					let newScale = this.initialScale * scaleRatio;
+					
+					// 限制缩放范围
+					newScale = Math.max(0.3, Math.min(3, newScale));
+					
+					this.userImages[index].scale = newScale;
+				});
+			},
 
-			for (const image of sortedImages) {
-				const { x: imgX, y: imgY, width, height, rotation } = image.transform;
+			// 结束缩放
+			endScale() {
+				this.isScaling = false;
+			},
 
-				// 计算图片的边界框（考虑旋转）
-				const halfWidth = width / 2;
-				const halfHeight = height / 2;
+			// 调整透明度
+			adjustOpacity() {
+				if (this.selectedImageIndex < 0) {
+					uni.showToast({
+						title: '请先选择一张图片',
+						icon: 'none'
+					});
+					return;
+				}
 
-				// 简化的碰撞检测（不考虑旋转）
-				if (x >= imgX - halfWidth && x <= imgX + halfWidth &&
-					y >= imgY - halfHeight && y <= imgY + halfHeight) {
-					return image;
+				this.currentOpacity = this.userImages[this.selectedImageIndex].opacity;
+				this.showOpacity = true;
+			},
+
+			// 透明度改变
+			onOpacityChange(e) {
+				const opacity = e.detail.value / 100;
+				this.currentOpacity = opacity;
+
+				if (this.selectedImageIndex >= 0) {
+					this.userImages[this.selectedImageIndex].opacity = opacity;
+				}
+			},
+
+			// 【修复】图层上移 (使用 splice 保证响应)
+			moveLayerUp(index) {
+				if (index >= this.userImages.length - 1) return; // 已经在最顶层
+				
+				// 从当前位置移除
+				const item = this.userImages.splice(index, 1)[0];
+				// 插入到上一层的位置
+				this.userImages.splice(index + 1, 0, item);
+
+				// 更新选中索引
+				if (this.selectedImageIndex === index) {
+					this.selectedImageIndex = index + 1;
+				} else if (this.selectedImageIndex === index + 1) {
+					this.selectedImageIndex = index;
+				}
+			},
+
+			// 【修复】图层下移 (使用 splice 保证响应)
+			moveLayerDown(index) {
+				if (index <= 0) return; // 已经在最底层
+				
+				// 从当前位置移除
+				const item = this.userImages.splice(index, 1)[0];
+				// 插入到下一层的位置
+				this.userImages.splice(index - 1, 0, item);
+
+				// 更新选中索引
+				if (this.selectedImageIndex === index) {
+					this.selectedImageIndex = index - 1;
+				} else if (this.selectedImageIndex === index - 1) {
+					this.selectedImageIndex = index;
 				}
 			}
-
-			return null;
-		},
-
-		// Canvas触摸移动
-		onCanvasTouchMove(e) {
-			if (!this.selectedImageId) return;
-
-			const touches = e.touches;
-			const selectedImage = this.designImages.find(img => img.id === this.selectedImageId);
-			if (!selectedImage) return;
-
-			if (this.isDragging && touches.length === 1) {
-				// 单指拖拽
-				// 将触摸坐标转换为逻辑坐标（除以像素比）
-				const touch = {
-					x: touches[0].x / this.pixelRatio,
-					y: touches[0].y / this.pixelRatio
-				};
-				const deltaX = touch.x - this.touchStart.x;
-				const deltaY = touch.y - this.touchStart.y;
-
-				selectedImage.transform.x += deltaX;
-				selectedImage.transform.y += deltaY;
-
-				this.touchStart = touch;
-				this.drawAllImages();
-			} else if (this.isScaling && touches.length === 2) {
-				// 双指缩放和旋转
-				const distance = this.getDistance(touches[0], touches[1]);
-				const rotation = this.getRotation(touches[0], touches[1]);
-
-				const scaleChange = distance / this.lastDistance;
-				selectedImage.transform.scale *= scaleChange;
-				selectedImage.transform.width *= scaleChange;
-				selectedImage.transform.height *= scaleChange;
-
-				selectedImage.transform.rotation += (rotation - this.lastRotation) * 180 / Math.PI;
-
-				this.lastDistance = distance;
-				this.lastRotation = rotation;
-				this.drawAllImages();
-			}
-		},
-
-		// Canvas触摸结束
-		onCanvasTouchEnd(e) {
-			this.isDragging = false;
-			this.isScaling = false;
-			this.isRotating = false;
-		},
-
-		// 获取两点距离
-		getDistance(p1, p2) {
-			return Math.sqrt(Math.pow(p2.x - p1.x, 2) + Math.pow(p2.y - p1.y, 2));
-		},
-
-		// 获取两点旋转角度
-		getRotation(p1, p2) {
-			return Math.atan2(p2.y - p1.y, p2.x - p1.x);
-		},
-
-		// 放大
-		zoomIn() {
-			if (!this.selectedImageId) return;
-
-			const selectedImage = this.designImages.find(img => img.id === this.selectedImageId);
-			if (selectedImage) {
-				selectedImage.transform.scale *= 1.2;
-				selectedImage.transform.width *= 1.2;
-				selectedImage.transform.height *= 1.2;
-				this.drawAllImages();
-			}
-		},
-
-		// 缩小
-		zoomOut() {
-			if (!this.selectedImageId) return;
-
-			const selectedImage = this.designImages.find(img => img.id === this.selectedImageId);
-			if (selectedImage) {
-				selectedImage.transform.scale *= 0.8;
-				selectedImage.transform.width *= 0.8;
-				selectedImage.transform.height *= 0.8;
-				this.drawAllImages();
-			}
-		},
-
-		// 旋转
-		rotate() {
-			if (!this.selectedImageId) return;
-
-			const selectedImage = this.designImages.find(img => img.id === this.selectedImageId);
-			if (selectedImage) {
-				selectedImage.transform.rotation += 45;
-				this.drawAllImages();
-			}
-		},
-
-		// 重置变换
-		resetTransform() {
-			if (!this.selectedImageId) return;
-
-			const selectedImage = this.designImages.find(img => img.id === this.selectedImageId);
-			if (selectedImage) {
-				selectedImage.transform = {
-					x: this.canvasWidth / 2,
-					y: this.canvasHeight / 2,
-					width: Math.min(200, this.canvasWidth * 0.3),
-					height: Math.min(200, this.canvasHeight * 0.3),
-					rotation: 0,
-					scale: 1
-				};
-				this.drawAllImages();
-			}
-		},
-
-	},
-	onLoad() {
-		console.log('DIY页面 onLoad 被调用');
-		// 初始化Canvas尺寸
-		this.initCanvasSize();
-		// 加载之前的草稿
-		this.loadDraft();
-	},
-
-	// 初始化Canvas尺寸
-	initCanvasSize() {
-		// 获取系统信息来计算合适的Canvas尺寸
-		const systemInfo = uni.getSystemInfoSync();
-		this.pixelRatio = systemInfo.pixelRatio || 2; // 保存像素比
-
-		// 设置Canvas逻辑尺寸为屏幕宽度的80%，保持正方形
-		const screenWidth = systemInfo.windowWidth;
-		const canvasSize = Math.floor(screenWidth * 0.8); // 80%屏幕宽度
-
-		// Canvas的逻辑尺寸（CSS显示尺寸）
-		this.canvasWidth = canvasSize;
-		this.canvasHeight = canvasSize;
-
-		// Canvas的像素尺寸（用于width/height属性）
-		this.canvasPixelWidth = canvasSize * this.pixelRatio;
-		this.canvasPixelHeight = canvasSize * this.pixelRatio;
-
-		console.log('Canvas尺寸初始化:', this.canvasWidth, 'x', this.canvasHeight, '像素尺寸:', this.canvasPixelWidth, 'x', this.canvasPixelHeight, '像素比:', this.pixelRatio);
-
-		// 延迟获取Canvas的实际尺寸（使用重试机制）
-		setTimeout(async () => {
-			const success = await this.updateCanvasActualSize();
-			if (!success) {
-				// 如果第一次失败，再试一次
-				setTimeout(async () => {
-					await this.updateCanvasActualSize();
-				}, 200);
-			}
-		}, 300);
-	},
-
-	// 更新Canvas实际尺寸
-	updateCanvasActualSize() {
-		return new Promise((resolve) => {
-			try {
-				const query = uni.createSelectorQuery().in(this);
-				query.select('.design-canvas').boundingClientRect((data) => {
-					if (data && data.width > 0 && data.height > 0) {
-						// 获取Canvas元素的CSS显示尺寸
-						const cssWidth = data.width;
-						const cssHeight = data.height;
-
-						// 更新逻辑尺寸（CSS显示尺寸）
-						this.canvasWidth = Math.floor(cssWidth);
-						this.canvasHeight = Math.floor(cssHeight);
-
-						// 更新像素尺寸（用于width/height属性）
-						if (!this.pixelRatio) {
-							const systemInfo = uni.getSystemInfoSync();
-							this.pixelRatio = systemInfo.pixelRatio || 2;
-						}
-						this.canvasPixelWidth = Math.floor(cssWidth * this.pixelRatio);
-						this.canvasPixelHeight = Math.floor(cssHeight * this.pixelRatio);
-
-						console.log('Canvas尺寸已更新:', this.canvasWidth, 'x', this.canvasHeight, '像素尺寸:', this.canvasPixelWidth, 'x', this.canvasPixelHeight, '像素比:', this.pixelRatio);
-						
-						// 如果尺寸发生变化，重新绘制
-						if (this.designImages.length > 0) {
-							this.drawAllImages();
-						}
-						
-						resolve(true);
-					} else {
-						console.warn('Canvas尺寸获取失败，数据:', data);
-						resolve(false);
-					}
-				}).exec();
-			} catch (e) {
-				console.error('获取Canvas尺寸失败:', e);
-				resolve(false);
-			}
-		});
-	},
-	onShow() {
-		console.log('DIY页面 onShow 被调用');
-		// 页面显示时，确保Canvas尺寸正确
-		this.$nextTick(() => {
-			setTimeout(() => {
-				this.updateCanvasActualSize();
-			}, 100);
-		});
-	},
-	mounted() {
-		console.log('DIY页面 mounted 被调用');
-		// DOM渲染完成后，更新Canvas实际尺寸（使用重试机制）
-		this.$nextTick(() => {
-			// 多次尝试获取Canvas尺寸，确保获取成功
-			const tryUpdateSize = (retryCount = 0) => {
-				setTimeout(async () => {
-					const success = await this.updateCanvasActualSize();
-					if (!success && retryCount < 3) {
-						// 如果失败且未超过重试次数，继续重试
-						console.log(`Canvas尺寸更新失败，重试 ${retryCount + 1}/3`);
-						tryUpdateSize(retryCount + 1);
-					} else if (!success) {
-						console.error('Canvas尺寸更新失败，已达到最大重试次数');
-					}
-				}, 200 + retryCount * 100); // 每次重试增加延迟
-			};
-			tryUpdateSize();
-		});
+		}
 	}
-};
 </script>
 
 <style lang="scss" scoped>
-$primary-color: #D9BDA6;
-$accent-color: #8B7355;
+	.diy-container {
+		width: 100%;
+		min-height: 100vh;
+		background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+	}
 
-.diy-page {
-	min-height: 100vh;
-	background: linear-gradient(to bottom, #FFFBF5, #FFF8EF);
-}
+	/* 导航栏 */
+	.nav-bar {
+		position: fixed;
+		top: 0;
+		left: 0;
+		right: 0;
+		background: rgba(255, 255, 255, 0.95);
+		backdrop-filter: blur(10px);
+		box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+		z-index: 1000;
+	}
 
-.content {
-	padding: 20rpx 30rpx 200rpx;
-	margin-top: 20rpx;
-}
+	.nav-content {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		height: 44px;
+		padding: 0 16px;
+	}
 
-.preview-section {
-	margin-bottom: 40rpx;
+	.nav-left,
+	.nav-right {
+		width: 60px;
+	}
+
+	.nav-title {
+		flex: 1;
+		text-align: center;
+		font-size: 18px;
+		font-weight: bold;
+		color: #333;
+	}
+
+	.icon-back {
+		font-size: 24px;
+		color: #333;
+	}
+
+	.save-btn {
+		color: #D9BDA6;
+		font-size: 16px;
+		font-weight: bold;
+	}
+
+	/* 主要内容 */
+	.main-content {
+		padding-top: 88px; // 预留导航栏高度
+		padding-bottom: 10px;
+	}
+
+	/* 预览区域 */
+	.preview-area {
+		margin: 10px 15px;
+		background: #fff;
+		border-radius: 15px;
+		padding: 15px;
+		box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+		display: flex;
+		justify-content: center;
+		align-items: center;
+	}
+
+	.canvas-wrapper {
+		position: relative;
+		width: 100%;
+		max-width: 500px;
+		background: linear-gradient(45deg, #f0f0f0 25%, transparent 25%, transparent 75%, #f0f0f0 75%, #f0f0f0),
+			linear-gradient(45deg, #f0f0f0 25%, transparent 25%, transparent 75%, #f0f0f0 75%, #f0f0f0);
+		background-size: 20px 20px;
+		background-position: 0 0, 10px 10px;
+		border-radius: 10px;
+		overflow: hidden;
+	}
+
+	/* 背景颜色层（z-index: 1） */
+	.color-background {
+		position: relative;
+		width: 100%;
+		z-index: 1;
+	}
+
+	.bg-size-reference {
+		width: 100%;
+		display: block;
+		opacity: 0; // 仅用于撑开高度
+	}
+
+	/* 产品遮罩层（z-index: 1000） - 位于图片之上 */
+	.product-mask {
+		position: absolute;
+		top: 0;
+		left: 0;
+		right: 0;
+		bottom: 0;
+		width: 100%;
+		height: 100%;
+		z-index: 1000;
+		pointer-events: none; /* 允许点击穿透到下层 */
+	}
+
+	.user-images-container {
+		position: absolute;
+		top: 0;
+		left: 0;
+		right: 0;
+		bottom: 0;
+		z-index: 10; /* 在背景颜色之上，遮罩之下 */
+		pointer-events: none;
+	}
+
+	.user-image-wrapper {
+		position: absolute;
+		pointer-events: auto;
+		transition: none;
+		// z-index: 10; (z-index 已内联)
+	}
+
+	.user-image-wrapper.active {
+		// z-index: 100; (z-index 已内联)
+	}
+
+	.user-image {
+		width: 100%;
+		height: 100%;
+	}
+
+	/* --- 控制框的独立容器 --- */
+	.control-frame-container {
+		position: absolute;
+		pointer-events: none; /* 容器本身不响应点击，让子按钮响应 */
+		transition: none;
+		// z-index: 1001; (z-index 已内联)
+	}
+
+	/* 控制框 (虚线) */
+	.control-frame {
+		position: absolute;
+		top: -2px;
+		left: -2px;
+		right: -2px;
+		bottom: -2px;
+		border: 2px dashed #D9BDA6;
+		pointer-events: none;
+	}
+
+	.control-btn {
+		position: absolute;
+		width: 30px;
+		height: 30px;
+		background: #D9BDA6;
+		border: 2px solid #fff;
+		border-radius: 50%;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+		pointer-events: auto;
+		transition: transform 0.1s; // 保证缩放平滑
+	}
+
+	.control-btn .icon {
+		color: #fff;
+		font-size: 18px;
+		font-weight: bold;
+	}
+
+	.delete-btn {
+		top: -15px;
+		left: -15px;
+		background: #ff4444;
+	}
+
+	.rotate-btn {
+		top: -15px;
+		right: -15px;
+		background: #4CAF50;
+	}
+
+	.scale-btn {
+		bottom: -15px;
+		right: -15px;
+		background: #2196F3;
+	}
+
+	/* 工具栏 */
+	.toolbar {
+		margin: 0 15px 10px;
+	}
+
+	.tool-section {
+		background: #fff;
+		border-radius: 12px;
+		padding: 12px 15px;
+		margin-bottom: 10px;
+		box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+	}
 
 	.section-title {
-		font-size: 32rpx;
+		font-size: 14px;
 		font-weight: bold;
-		color: $accent-color;
-		margin-bottom: 20rpx;
+		color: #333;
+		margin-bottom: 10px;
+	}
+
+	/* 颜色列表 */
+	.color-list {
 		display: flex;
-		align-items: center;
-
-		&::before {
-			content: '';
-			width: 6rpx;
-			height: 28rpx;
-			background-color: $primary-color;
-			margin-right: 15rpx;
-			border-radius: 3rpx;
-		}
-	}
-
-	.viewer-container {
-		width: 100%;
-		height: 650rpx;
-		border-radius: 20rpx;
-		overflow: hidden;
-		box-shadow: 0 8rpx 30rpx rgba(217, 189, 166, 0.3);
-		position: relative;
-	}
-}
-
-.product-base {
-	width: 100%;
-	height: 100%;
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	border-radius: 20rpx;
-}
-
-.cup-image {
-	width: 200rpx;
-	height: 200rpx;
-	opacity: 0.8;
-}
-
-.canvas-container {
-	position: absolute;
-	top: 0;
-	left: 0;
-	width: 100%;
-	height: 100%;
-	border-radius: 20rpx;
-	overflow: hidden;
-}
-
-.design-canvas {
-	width: 100%;
-	height: 100%;
-	border-radius: 20rpx;
-}
-
-.canvas-controls {
-	position: absolute;
-	bottom: 20rpx;
-	right: 20rpx;
-	display: flex;
-	flex-direction: column;
-	gap: 10rpx;
-}
-
-.control-btn {
-	width: 60rpx;
-	height: 60rpx;
-	border-radius: 50%;
-	background: linear-gradient(135deg, #D9A97A 0%, #C89065 100%);
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	box-shadow: 0 4rpx 12rpx rgba(201, 144, 101, 0.4);
-
-	&:active {
-		transform: scale(0.9);
-	}
-}
-
-.transform-info {
-	position: absolute;
-	bottom: 20rpx;
-	left: 20rpx;
-	background: rgba(0, 0, 0, 0.6);
-	padding: 10rpx 20rpx;
-	border-radius: 20rpx;
-
-	text {
-		font-size: 22rpx;
-		color: #fff;
-	}
-}
-
-.empty-state {
-	position: absolute;
-	top: 50%;
-	left: 50%;
-	transform: translate(-50%, -50%);
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	gap: 20rpx;
-}
-
-.empty-text {
-	font-size: 28rpx;
-	color: #D9BDA6;
-	margin-top: 10rpx;
-}
-
-.design-section {
-	background: linear-gradient(135deg, #FFFFFF 0%, #FFF9F0 100%);
-	border-radius: 20rpx;
-	padding: 30rpx;
-	box-shadow: 0 4rpx 20rpx rgba(0, 0, 0, 0.06);
-	border: 1rpx solid rgba(217, 189, 166, 0.2);
-}
-
-.tool-group {
-	margin-bottom: 40rpx;
-
-	&:last-child {
+		gap: 8px;
+		overflow-x: auto;
+		overflow-y: hidden;
+		-webkit-overflow-scrolling: touch;
 		margin-bottom: 0;
+		padding-bottom: 0;
 	}
 
-	.tool-title {
-		display: flex;
-		align-items: center;
-		gap: 10rpx;
-		margin-bottom: 20rpx;
-
-		text {
-			font-size: 28rpx;
-			font-weight: bold;
-			color: $accent-color;
-		}
+	.color-list::-webkit-scrollbar {
+		display: none;
 	}
-}
-
-.color-list {
-	white-space: nowrap;
 
 	.color-item {
-		display: inline-block;
-		width: 80rpx;
-		height: 80rpx;
-		border-radius: 50%;
-		margin-right: 20rpx;
-		border: 4rpx solid transparent;
-		position: relative;
-		box-shadow: 0 4rpx 12rpx rgba(0, 0, 0, 0.1);
-		transition: all 0.3s;
-
-		&.active {
-			border-color: $primary-color;
-			transform: scale(1.1);
-		}
-
-		.check-icon {
-			position: absolute;
-			top: 50%;
-			left: 50%;
-			transform: translate(-50%, -50%);
-			color: #fff;
-			font-size: 32rpx;
-			font-weight: bold;
-			text-shadow: 0 2rpx 4rpx rgba(0, 0, 0, 0.3);
-		}
-	}
-}
-
-.upload-area {
-	.design-preview {
-		position: relative;
-		width: 100%;
-		height: 300rpx;
-		border-radius: 16rpx;
-		overflow: hidden;
-		background-color: #f5f5f5;
-
-		image {
-			width: 100%;
-			height: 100%;
-		}
-
-		.delete-btn {
-			position: absolute;
-			top: 15rpx;
-			right: 15rpx;
-			width: 50rpx;
-			height: 50rpx;
-			border-radius: 50%;
-			background-color: rgba(0, 0, 0, 0.6);
-			display: flex;
-			align-items: center;
-			justify-content: center;
-
-			&:active {
-				background-color: rgba(0, 0, 0, 0.8);
-			}
-		}
-	}
-
-	.upload-btn {
-		width: 100%;
-		height: 300rpx;
-		border: 2rpx dashed $primary-color;
-		border-radius: 16rpx;
-		background-color: rgba(217, 189, 166, 0.05);
 		display: flex;
 		flex-direction: column;
 		align-items: center;
 		justify-content: center;
-		gap: 15rpx;
-
-		text {
-			font-size: 28rpx;
-			color: $accent-color;
-		}
-
-		&:active {
-			background-color: rgba(217, 189, 166, 0.15);
-		}
-	}
-}
-
-.upload-tips {
-	margin-top: 15rpx;
-	font-size: 24rpx;
-	color: #999;
-	text-align: center;
-}
-
-// 已上传图片列表
-.uploaded-images {
-	margin-bottom: 20rpx;
-}
-
-.uploaded-image-item {
-	display: flex;
-	align-items: center;
-	padding: 20rpx;
-	background-color: #f8f8f8;
-	border-radius: 12rpx;
-	margin-bottom: 15rpx;
-	border: 2rpx solid transparent;
-	transition: all 0.3s;
-
-	image {
-		width: 100rpx;
-		height: 100rpx;
-		border-radius: 8rpx;
-		margin-right: 20rpx;
+		/* 1. 减小垂直内边距，从 5px 8px 改为 3px 5px */
+		padding: 3px 5px; 
+		border-radius: 6px;
+		background: #f5f5f5;
+		/* 2. 减小固定高度，从 55px 改为 45px */
+		min-width: 40px; 
+		width: 40px;
+		height: 45px; 
+		flex-shrink: 0;
 	}
 
-	.image-info {
-		flex: 1;
+	.color-item.active {
+		background: #D9BDA6;
+	}
+
+	.color-item.active .color-name {
+		color: #fff;
+	}
+
+	.color-preview {
+    /* 3. 减小预览图尺寸，从 24px 改为 20px */
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    /* 4. 减小间距，从 4px 改为 2px */
+    margin-bottom: 2px;
+    border: 2px solid #ddd;
+}
+
+.color-name {
+    font-size: 10px;
+    color: #666;
+    line-height: 1.2;
+}
+
+	/* * 【美化】按钮组
+	 * 改为 Grid 布局
+	*/
+	.button-group-grid {
+		display: grid;
+		grid-template-columns: repeat(4, 1fr); // 4列均分
+		gap: 10px; // 按钮间距
+	}
+
+	.tool-btn {
 		display: flex;
 		flex-direction: column;
-
-		text {
-			font-size: 26rpx;
-			color: #333;
-			margin-bottom: 10rpx;
-		}
-
-		.image-actions {
-			display: flex;
-			gap: 15rpx;
-		}
-	}
-
-	&.active {
-		border-color: $primary-color;
-		background-color: rgba(217, 189, 166, 0.15);
-		box-shadow: 0 4rpx 16rpx rgba(217, 189, 166, 0.3);
-		transform: translateY(-2rpx);
-	}
-
-	.action-btn {
-		width: 50rpx;
-		height: 50rpx;
-		border-radius: 50%;
-		display: flex;
 		align-items: center;
 		justify-content: center;
-		background-color: #fff;
-		border: 1rpx solid #ddd;
-		transition: all 0.2s;
-
-		&:active {
-			transform: scale(0.9);
-		}
-
-		&.disabled {
-			opacity: 0.3;
-			pointer-events: none;
-		}
-
-		&:not(.disabled):active {
-			background-color: #f0f0f0;
-		}
-	}
-}
-
-.pattern-list {
-	white-space: nowrap;
-
-	.pattern-item {
-		display: inline-block;
-		width: 150rpx;
-		margin-right: 20rpx;
-
-		image {
-			width: 150rpx;
-			height: 150rpx;
-			border-radius: 12rpx;
-			background-color: #f5f5f5;
-			box-shadow: 0 4rpx 12rpx rgba(0, 0, 0, 0.08);
-		}
-
-		text {
-			display: block;
-			text-align: center;
-			font-size: 22rpx;
-			color: #666;
-			margin-top: 10rpx;
-			overflow: hidden;
-			text-overflow: ellipsis;
-			white-space: nowrap;
-		}
-
-		&:active {
-			opacity: 0.7;
-		}
-	}
-}
-
-.footer-actions {
-	position: fixed;
-	bottom: 0;
-	left: 0;
-	right: 0;
-	display: flex;
-	gap: 20rpx;
-	padding: 20rpx 30rpx;
-	background: linear-gradient(to top, #FFFFFF, #FFFCF8);
-	box-shadow: 0 -4rpx 20rpx rgba(0, 0, 0, 0.08);
-	border-top: 1rpx solid rgba(217, 189, 166, 0.2);
-
-	.action-btn {
-		flex: 1;
-		height: 90rpx;
-		border-radius: 45rpx;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		gap: 10rpx;
-		font-size: 30rpx;
-		font-weight: 500;
+		padding: 10px 5px; // 调整内边距
+		background: linear-gradient(135deg, #D9BDA6 0%, #C9AD96 100%);
+		color: #fff;
 		border: none;
-
-		&.save-btn {
-			background-color: #F5F0E8;
-			color: $accent-color;
-			border: 2rpx solid $primary-color;
-
-			&:active {
-				background-color: #EBE4D8;
-			}
-		}
-
-		&.buy-btn {
-			background: linear-gradient(135deg, #D9A97A 0%, #C89065 100%);
-			color: #fff;
-			box-shadow: 0 4rpx 15rpx rgba(201, 144, 101, 0.4);
-
-			&:active {
-				background: linear-gradient(135deg, #C89065 0%, #B67F55 100%);
-			}
-		}
+		border-radius: 8px;
+		font-size: 12px;
+		box-shadow: 0 2px 8px rgba(217, 189, 166, 0.3);
+		white-space: nowrap;
+		flex-shrink: 0;
+		// min-width: 70px; (Grid 布局不再需要)
+		margin: 0; // 清除 button 默认 margin
+		line-height: 1.4; // 改善文字显示
 	}
-}
+
+	.tool-btn::after {
+		border: none;
+	}
+
+	.btn-icon {
+		font-size: 18px;
+		margin-bottom: 2px;
+	}
+
+	.btn-text {
+		font-size: 11px;
+		color: #fff;
+	}
+
+	/* 图层面板 */
+	.layers-panel {
+		background: #fff;
+		border-radius: 15px;
+		padding: 15px;
+		margin-top: 15px;
+		box-shadow: 0 2px 15px rgba(0, 0, 0, 0.15);
+	}
+
+	.panel-header {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		margin-bottom: 15px;
+		padding-bottom: 10px;
+		border-bottom: 1px solid #eee;
+	}
+
+	.panel-title {
+		font-size: 16px;
+		font-weight: bold;
+		color: #333;
+	}
+
+	.close-btn {
+		font-size: 28px;
+		color: #999;
+		line-height: 1;
+	}
+
+	.layers-list {
+		max-height: 300px;
+		overflow-y: auto;
+		position: relative; // 配合 transition-group
+	}
+	
+	/* * 【美化】图层列表动态移动
+	*/
+	.layer-list-move {
+		transition: transform 0.4s cubic-bezier(0.55, 0, 0.1, 1);
+	}
+	.layer-list-enter-active, 
+	.layer-list-leave-active {
+		transition: all 0.4s ease;
+	}
+	.layer-list-enter, 
+	.layer-list-leave-to {
+		opacity: 0;
+		transform: translateX(30px);
+	}
+	.layer-list-leave-active {
+		position: absolute; // 离开时脱离文档流
+		width: calc(100% - 30px); // 减去 padding
+	}
+
+
+	.layer-item {
+		display: flex;
+		align-items: center;
+		padding: 10px;
+		background: #f9f9f9;
+		border-radius: 10px;
+		margin-bottom: 10px;
+		transition: background-color 0.2s ease;
+	}
+
+	.layer-item.active {
+		background: #D9BDA6;
+		color: #fff;
+	}
+
+	.layer-thumb {
+		width: 50px;
+		height: 50px;
+		border-radius: 8px;
+		margin-right: 10px;
+		background: #fff;
+	}
+
+	.layer-name {
+		flex: 1;
+		font-size: 14px;
+	}
+
+	.layer-actions {
+		display: flex;
+		gap: 5px;
+	}
+
+	.action-btn {
+		width: 30px;
+		height: 30px;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		background: rgba(0, 0, 0, 0.05);
+		border-radius: 5px;
+		font-size: 18px;
+		font-weight: bold;
+		transition: background-color 0.2s ease, color 0.2s ease;
+	}
+
+	.layer-item.active .action-btn {
+		background: rgba(255, 255, 255, 0.8);
+		color: #333;
+	}
+
+	.action-btn.delete {
+		background: #ff4444;
+		color: #fff;
+	}
+	
+	/* 【修复】禁用按钮样式 */
+	.action-btn.disabled {
+		background: rgba(0, 0, 0, 0.05) !important;
+		color: #bbb !important;
+		opacity: 0.6;
+		pointer-events: none;
+	}
+
+	.empty-tip {
+		text-align: center;
+		color: #999;
+		padding: 30px;
+		font-size: 14px;
+	}
+
+	/* 透明度面板 */
+	.opacity-panel {
+		background: #fff;
+		border-radius: 15px;
+		padding: 15px;
+		margin-top: 15px;
+		box-shadow: 0 2px 15px rgba(0, 0, 0, 0.15);
+	}
+
+	.opacity-control {
+		padding: 10px 0;
+	}
+
+	.opacity-label {
+		display: block;
+		text-align: center;
+		font-size: 24px;
+		font-weight: bold;
+		color: #D9BDA6;
+		margin-bottom: 15px;
+	}
 </style>

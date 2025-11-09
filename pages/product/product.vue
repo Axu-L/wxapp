@@ -300,10 +300,6 @@
 				::-webkit-scrollbar {
 					display: none;
 				}
-
-				uni-scroll-view .uni-scroll-view::-webkit-scrollbar {
-					display: none
-				}
 			}
 
 			.cate-scroll-view .cate-item:last-child {

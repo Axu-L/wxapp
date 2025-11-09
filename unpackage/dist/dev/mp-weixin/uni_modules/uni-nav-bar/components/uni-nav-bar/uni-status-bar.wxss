@@ -1,7 +1,0 @@
-@charset "UTF-8";
-/* 水平间距 */
-/* 水平间距 */
-.uni-status-bar {
-  width: 100%;
-  background-color: transparent !important;
-}

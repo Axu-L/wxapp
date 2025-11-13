@@ -50,10 +50,10 @@
 	page {
 		position: relative;
 		min-height: 100vh;
-		background-image: url('https://axuxtl.xyz/wxapp-img/backgroud.png');
-		background-size: cover;
-		background-repeat: no-repeat;
-		background-position: center;
-		background-attachment: fixed;
+		// background-image: url('https://axuxtl.xyz/wxapp-img/backgroud.png');
+		// background-size: cover;
+		// background-repeat: no-repeat;
+		// background-position: center;
+		// background-attachment: fixed;
 	}
 </style>

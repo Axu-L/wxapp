@@ -117,8 +117,8 @@ export default {
 
     .cart-button {
       margin-left: auto;
-      padding: 10rpx 20rpx;
-      background-color: #578AFB;
+      padding: 10rpx 10rpx;
+      background-color: #C9A063;
       border-radius: 10rpx;
       color: #fff;
       font-size: 26rpx;

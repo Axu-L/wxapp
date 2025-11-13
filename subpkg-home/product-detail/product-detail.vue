@@ -41,7 +41,7 @@
 			<!-- 商品描述 -->
 			<view class="desc-wrapper">
 				<view class="desc-title">商品详情</view>
-				<view class="desc-content">{{ product.description }}</view>
+				<view class="desc-content">{{ product.des }}</view>
 			</view>
 		</view>
 
@@ -105,7 +105,7 @@
 					name: '青花瓷诗意马克杯',
 					price: '99.00',
 					sales: 128,
-					description: '融合古典诗词与青花瓷纹样，专为文人雅客设计的限量款马克杯，手感温润，适合品茗赏诗。采用景德镇优质陶瓷，釉面光滑细腻，杯身印刻经典诗句，每一处细节都彰显匠心。',
+					des: '融合古典诗词与青花瓷纹样，专为文人雅客设计的限量款马克杯，手感温润，适合品茗赏诗。采用景德镇优质陶瓷，釉面光滑细腻，杯身印刻经典诗句，每一处细节都彰显匠心。',
 					tags: ['限量款', '国风', '文创'],
 					images: [
 						'https://qiniu-web-assets.dcloud.net.cn/unidoc/zh/unicloudlogo.png',

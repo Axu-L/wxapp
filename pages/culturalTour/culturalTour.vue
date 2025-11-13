@@ -1,38 +1,41 @@
 <template>
 	<view>
-		<uni-nav-bar title="风雅轩" fixed="true" :border="false" status-bar /> 
-		<view class="container">
-		  <!-- 背景图 -->
-		  <image 
-		    class="bg-image" 
-		    src="https://axuxtl.xyz/wxapp-img/%E7%9F%B3%E5%AD%90%E8%B7%AF%E5%BE%84.png" 
-		    mode="scaleToFill"
-		  ></image>
-		  
-		  <!-- 其他内容 -->
-		  <view class="content">
-			  <!-- 名人鉴 -->
-		    <view class="item" style="margin-top: 60rpx; margin-left: 100rpx;" @click="gotoCelebrity">
-		    	<image src="https://axuxtl.xyz/wxapp-img/%E5%90%8D%E4%BA%BA%E9%89%B4.png" mode="heightFix"></image>
-				<text style="padding: 0 30rpx;">名人鉴</text>
-		    </view>
-			<!-- 地生韵 -->
-			<view class="item" style="margin-top: 20rpx; margin-left: 450rpx;" @click="gotoSongs">
-				<image src="https://axuxtl.xyz/wxapp-img/%E5%9C%B0%E7%94%9F%E9%9F%B5.png" mode="heightFix"></image>
-				<text>地生韵</text>
+		<view class="page">
+			<uni-nav-bar title="风雅轩" fixed="true" :border="false" status-bar />
+			<view class="container">
+			  <!-- 背景图 -->
+			  <image 
+			    class="bg-image" 
+			    src="https://axuxtl.xyz/wxapp-img/%E7%9F%B3%E5%AD%90%E8%B7%AF%E5%BE%84.png" 
+			    mode="scaleToFill"
+			  ></image>
+			  
+			  <!-- 其他内容 -->
+			  <view class="content">
+				  <!-- 名人鉴 -->
+			    <view class="item" style="margin-top: 60rpx; margin-left: 100rpx;" @click="gotoCelebrity">
+			    	<image src="https://axuxtl.xyz/wxapp-img/%E5%90%8D%E4%BA%BA%E9%89%B4.png" mode="heightFix"></image>
+					<text style="padding: 0 30rpx;">名人鉴</text>
+			    </view>
+				<!-- 地生韵 -->
+				<view class="item" style="margin-top: 20rpx; margin-left: 450rpx;" @click="gotoSongs">
+					<image src="https://axuxtl.xyz/wxapp-img/%E5%9C%B0%E7%94%9F%E9%9F%B5.png" mode="heightFix"></image>
+					<text>地生韵</text>
+				</view>
+				<!-- DIY -->
+				<view class="item" style="margin-top: 100rpx; margin-left: 100rpx;" @click="gotoDIY">
+					<image src="https://axuxtl.xyz/wxapp-img/DIY.png" mode="heightFix"></image>
+					<text style="padding-left: 50rpx;">DIY</text>
+				</view>
+				<!-- 3D预览 -->
+				<view class="item" style="margin-top: 20rpx; margin-left: 450rpx;" @click="goto3D">
+					<image src="https://axuxtl.xyz/wxapp-img/%E5%9C%B0%E7%94%9F%E9%9F%B5.png" mode="heightFix"></image>
+					<text>3D预览</text>
+				</view>
+			  </view>
 			</view>
-			<!-- DIY -->
-			<view class="item" style="margin-top: 100rpx; margin-left: 100rpx;" @click="gotoDIY">
-				<image src="https://axuxtl.xyz/wxapp-img/DIY.png" mode="heightFix"></image>
-				<text style="padding-left: 50rpx;">DIY</text>
-			</view>
-			<!-- 3D预览 -->
-			<view class="item" style="margin-top: 20rpx; margin-left: 450rpx;" @click="goto3D">
-				<image src="https://axuxtl.xyz/wxapp-img/%E5%9C%B0%E7%94%9F%E9%9F%B5.png" mode="heightFix"></image>
-				<text>3D预览</text>
-			</view>
-		  </view>
 		</view>
+		
 	</view>
 </template>
 
@@ -53,13 +56,13 @@
 		},
 		gotoSongs(){
 			uni.navigateTo({
-				url: '/subpkg/My-Songs/My-Songs'
+				url: '/subpkg-home/My-Songs/My-Songs'
 			})
 		},
 		gotoDIY(){
 			console.log('点击DIY按钮，开始跳转');
 			uni.navigateTo({
-				url: '/subpkg/My-DIY/My-DIY',
+				url: '/subpkg-home/My-DIY/My-DIY',
 				success: () => {
 					console.log('DIY页面跳转成功');
 				},
@@ -71,7 +74,7 @@
 		goto3D(){
 			console.log('点击3D预览按钮，开始跳转');
 			uni.navigateTo({
-				url: '/subpkg/My-3D/My-3D'
+				url: '/subpkg-home/My-3D/My-3D'
 			})
 		}
 	}
@@ -79,11 +82,17 @@
 </script>
 
 <style lang="scss">
+	.page{
+		background-image: url('https://axuxtl.xyz/wxapp-img/backgroud.png');
+		background-size: cover;
+		background-repeat: no-repeat;
+		background-position: center;
+		background-attachment: fixed;
+	}
 	.container {
 	  position: relative; /* 相对定位，作为子元素的定位参考 */
 	  min-height: 100vh; /* 占满屏幕高度 */
 	  overflow: hidden; /* 避免背景图溢出 */
-	  
 	}
 	
 	/* 背景图样式 */

@@ -10,7 +10,10 @@
 			"path": "pages/product/product",
 			"style": {
 				"navigationBarTitleText": "雅物集",
-				"navigationStyle": "custom"
+				"onReachBottomDistance": 0,
+				"enablePullDownRefresh": true,
+				"backgroundTextStyle": "dark",
+				"navigationBarBackgroundColor": "#F2EFEA"
 			}
 		},
 		{
@@ -21,19 +24,10 @@
 			}
 		}
 	],
-	"subPackages": [{
-		"root": "subpkg",
-		"pages": [{
-				"path": "editInfo/editInfo",
-				"style": {}
-			},
-			{
-				"path": "productDetail/productDetail",
-				"style": {
-					"navigationBarTitleText": "",
-					"navigationStyle": "custom"
-				}
-			},
+	"subPackages": [
+		{
+		"root": "subpkg-home",
+		"pages": [
 			{
 				"path": "product-detail/product-detail",
 				"style": {
@@ -69,9 +63,49 @@
 					"my-3d-preview": "wxcomponents/my-3d-preview"
 				},
 				"renderer": "xr-frame"
+			},
+			{
+				"path" : "My-Search/My-Search",
+				"style" : 
+				{
+					"navigationBarTitleText" : "搜索"
+				}
 			}
 		]
-	}],
+	},
+	{
+		"root": "subpkg-user",
+		"pages": [
+			{
+				"path": "cart/cart",
+				"style": {
+					"navigationStyle": "custom"
+				}
+			},
+			{
+				"path" : "order/order",
+				"style" : 
+				{
+					"navigationStyle": "custom"
+				}
+			},
+			{
+				"path" : "creation/creation",
+				"style" : 
+				{
+					"navigationStyle": "custom"
+				}
+			},
+			{
+				"path" : "contact/contact",
+				"style" : 
+				{
+					"navigationStyle": "custom"
+				}
+			}
+		]
+	}
+	],
 	"tabBar": {
 		"color": "#666666",
 		"selectedColor": "#D9BDA6",

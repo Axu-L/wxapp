@@ -3,34 +3,21 @@
 	<page-meta :page-style="'overflow:' + (popVisible ? 'hidden' : 'visible')"></page-meta>
 
 	<view class="container">
-		<uni-nav-bar title="雅物集" fixed="true" :border="false" status-bar />
-
 		<!-- 分类 搜索 -->
 		<view class="Tabs">
-			<view class="Tabs-left-search">
-				<uni-icons type="search" size="30"></uni-icons>
+			<view class="Tabs-left-search" @click="gotoSearch">
+				<uni-icons type="search" size="30" color="#C9A063"></uni-icons>
 			</view>
 			<view class="Tabs-right-cate">
-				<view :class="['cate-item', active === -1 ? 'active' : '']" style="flex-shrink: 0;">全部</view>
-				<scroll-view class="cate-scroll-view" scroll-x="true" show-scrollbar="false">
-					<view class="cate-item">李白</view>
-					<view class="cate-item">苏轼</view>
-					<view class="cate-item">杜甫</view>
-					<view class="cate-item">欧阳修</view>
-					<view class="cate-item">李白5</view>
-					<view class="cate-item">李白6</view>
-					<view class="cate-item">李白7</view>
-					<view class="cate-item">李白8</view>
-					<view class="cate-item">李白9</view>
-					<view class="cate-item">李白10</view>
-					<view class="cate-item">李白11</view>
-					<view class="cate-item">李白12</view>
-					<view class="cate-item">李白12</view>
-					<view class="cate-item">李白12</view>
-					<view class="cate-item">李白12</view>
-					<view class="cate-item">李白12</view>
-					<view class="cate-item">李白12</view>
-					<view class="cate-item">李白1723131dfsdffsdfdsf</view>
+				<view :class="['cate-item', active === -1 ? 'active' : '']" style="flex-shrink: 0;"
+					@click="handleAllClick">全部</view>
+				<scroll-view class="cate-scroll-view" scroll-x="true" :show-scrollbar="false">
+					<view class="cate-scroll-content">
+						<view :class="['cate-item', active === item.id ? 'active' : '']"
+							v-for="(item,i) in categoriesList" :key="i" @click="handleCateClick(item)">
+							{{ item.name }}
+						</view>
+					</view>
 				</scroll-view>
 			</view>
 		</view>
@@ -51,14 +38,15 @@
 					<!-- 随机动画 -->
 					<view class="random-gif"
 						:style="{ opacity: showGif ? 1 : 0, visibility: showGif ? 'visible' : 'hidden' }">
-						<image :src="gifSrc" mode="widthFix" />
+						<image src="https://axuxtl.xyz/wxapp-img/%E9%9A%8F%E6%9C%BA.gif" mode="widthFix" />
 					</view>
 
 					<!-- 产品展示 -->
 					<view class="popup-product"
 						:style="{ opacity: !showGif ? 1 : 0, visibility: !showGif ? 'visible' : 'hidden' }">
 						<view class="product-img">
-							<image src="https://Axu-L.github.io/picx-images-hosting/素材/地生韵.1aperyl3tp.webp" mode="widthFix"></image>
+							<image src="https://axuxtl.xyz/wxapp-img/%E5%90%8D%E4%BA%BA%E9%89%B4.png" mode="widthFix">
+							</image>
 						</view>
 						<view class="product-name">李白马克杯</view>
 						<view class="product-info">产品简单介绍产品简单介绍</view>
@@ -78,81 +66,24 @@
 </template>
 
 <script>
+	import {
+		getcategoriesList,
+		getgoodsList
+	} from '../../api/api.js'
+
 	export default {
 		data() {
 			return {
 				active: -1,
-				goodsList: [{
-						"id": 1,
-						"name": "高端蓝牙耳机",
-						"price": "299",
-						"image": "https://i0.hdslb.com/bfs/bangumi/image/7e5926127f15c8f38f9bc4b4bb89b3c209b6c39a.jpg",
-						"tags": ["热销", "新品"]
-					},
-					{
-						"id": 2,
-						"name": "智能手表 Pro Max",
-						"price": "999",
-						"image": "https://i0.hdslb.com/bfs/bangumi/image/7e5926127f15c8f38f9bc4b4bb89b3c209b6c39a.jpg",
-						"tags": ["旗舰", "运动"]
-					},
-					{
-						"id": 3,
-						"name": "无线降噪耳机",
-						"price": "499",
-						"image": "https://i0.hdslb.com/bfs/bangumi/image/7e5926127f15c8f38f9bc4b4bb89b3c209b6c39a.jpg",
-						"tags": ["降噪", "推荐"]
-					},
-					{
-						"id": 4,
-						"name": "便携式蓝牙音箱",
-						"price": "199",
-						"image": "https://i0.hdslb.com/bfs/bangumi/image/7e5926127f15c8f38f9bc4b4bb89b3c209b6c39a.jpg",
-						"tags": ["户外", "迷你"]
-					},
-					{
-						"id": 5,
-						"name": "Type-C 快充充电宝",
-						"price": "159",
-						"image": "https://i0.hdslb.com/bfs/bangumi/image/7e5926127f15c8f38f9bc4b4bb89b3c209b6c39a.jpg",
-						"tags": ["快充", "便携"]
-					},
-					{
-						"id": 6,
-						"name": "智能家居中控屏",
-						"price": "899",
-						"image": "https://i0.hdslb.com/bfs/bangumi/image/7e5926127f15c8f38f9bc4b4bb89b3c209b6c39a.jpg",
-						"tags": ["智能家居", "新品"]
-					},
-					{
-						"id": 7,
-						"name": "4K 超清网络摄像头",
-						"price": "359",
-						"image": "https://i0.hdslb.com/bfs/bangumi/image/7e5926127f15c8f38f9bc4b4bb89b3c209b6c39a.jpg",
-						"tags": ["安防", "高清"]
-					},
-					{
-						"id": 8,
-						"name": "无线机械键盘",
-						"price": "329",
-						"image": "https://i0.hdslb.com/bfs/bangumi/image/7e5926127f15c8f38f9bc4b4bb89b3c209b6c39a.jpg",
-						"tags": ["游戏", "RGB"]
-					},
-					{
-						"id": 9,
-						"name": "磁吸无线充电支架",
-						"price": "89",
-						"image": "https://i0.hdslb.com/bfs/bangumi/image/7e5926127f15c8f38f9bc4b4bb89b3c209b6c39a.jpg",
-						"tags": ["车载", "便捷"]
-					},
-					{
-						"id": 10,
-						"name": "双模降噪头戴耳机",
-						"price": "599",
-						"image": "https://i0.hdslb.com/bfs/bangumi/image/7e5926127f15c8f38f9bc4b4bb89b3c209b6c39a.jpg",
-						"tags": ["头戴", "长续航"]
-					}
-				],
+				// 请求参数对象
+				goodsListParams: {
+					page: 1,
+					pageSize: 10
+				},
+				total: 0,
+				categoriesList: [],
+				goodsList: [],
+				isloading: false, // 是否正在请求数据
 				fabConfig: {
 					iconPath: '/static/my-icons/menu.png',
 					iconSize: 80,
@@ -165,7 +96,159 @@
 				isRestarting: false
 			};
 		},
+		computed: {
+			// 是否还有更多数据
+			hasMore() {
+				return this.goodsList.length < this.total;
+			}
+		},
+		onLoad() {
+			this.loadCategories();
+			this.getGoodsList();
+		},
+		// 原生触底加载
+		onReachBottom() {
+			console.log('🔔 触发触底加载');
+
+			// 判断是否已加载完所有数据
+			if (this.goodsListParams.page * this.goodsListParams.pageSize >= this.total) {
+				return uni.showToast({
+					title: '数据加载完毕！',
+					icon: 'none',
+					duration: 1500
+				});
+			}
+
+			// 判断是否正在请求数据
+			if (this.isloading) {
+				return;
+			}
+
+			// 页码值 +1
+			this.goodsListParams.page += 1;
+
+			// 重新请求数据
+			this.getGoodsList();
+		},
+		// 原生下拉刷新
+		onPullDownRefresh() {
+
+			// 重置关键数据
+			this.goodsListParams.page = 1;
+			this.goodsListParams.pageSize = 10;
+			this.total = 0;
+			this.isloading = false;
+			this.goodsList = [];
+
+			// 同时刷新分类和商品数据
+			Promise.all([
+				this.loadCategories(),
+				this.getGoodsList(() => uni.stopPullDownRefresh())
+			]).then(() => {
+				uni.showToast({
+					title: '刷新成功',
+					icon: 'success',
+					duration: 1500
+				});
+			}).catch(() => {
+				uni.stopPullDownRefresh();
+			});
+		},
 		methods: {
+			// 加载分类列表
+			async loadCategories() {
+				try {
+					const res = await getcategoriesList();
+					this.categoriesList = res.data;
+					console.log('✅ 分类加载成功:', this.categoriesList.length);
+				} catch (err) {
+					console.error('❌ 加载分类失败:', err);
+				}
+			},
+
+			// 加载商品列表
+			async getGoodsList(cb) {
+				// 开启加载状态
+				this.isloading = true;
+
+				// 过滤掉 null 和 undefined 的参数
+				const params = {};
+				Object.keys(this.goodsListParams).forEach(key => {
+					if (this.goodsListParams[key] !== null && this.goodsListParams[key] !== undefined) {
+						params[key] = this.goodsListParams[key];
+					}
+				});
+
+				try {
+					const res = await getgoodsList(params);
+
+					// 关闭加载状态
+					this.isloading = false;
+
+					// 只要数据请求完毕，就立即按需调用 cb 回调函数
+					cb && cb();
+
+					if (!res.data) {
+						return uni.showToast({
+							title: '加载失败，请重试',
+							icon: 'none'
+						});
+					}
+
+					// 为商品列表追加数据（不是替换）
+					this.goodsList = [...this.goodsList, ...(res.data.goodsList || [])];
+					this.total = res.data.total || 0;
+
+				} catch (err) {
+					// 关闭加载状态
+					this.isloading = false;
+
+					// 执行回调（用于停止下拉刷新）
+					cb && cb();
+
+					uni.showToast({
+						title: '加载失败，请重试',
+						icon: 'none'
+					});
+				}
+			},
+
+			// 全部分类点击事件
+			handleAllClick() {
+				if (this.active === -1) return;
+
+				this.active = -1;
+				delete this.goodsListParams.categoryId;
+
+				// 重置数据
+				this.goodsListParams.page = 1;
+				this.goodsList = [];
+				this.total = 0;
+
+				this.getGoodsList();
+			},
+
+			// 分类点击事件
+			handleCateClick(item) {
+				if (this.active === item.id) return;
+
+				this.active = item.id;
+				this.goodsListParams.categoryId = item.id;
+
+				// 重置数据
+				this.goodsListParams.page = 1;
+				this.goodsList = [];
+				this.total = 0;
+
+				this.getGoodsList();
+			},
+			
+			gotoSearch(){
+				uni.navigateTo({
+					url: '/subpkg-home/My-Search/My-Search'
+				})
+			},
+
 			/* 改进的悬浮按钮点击处理 */
 			handleFabClick() {
 				// 如果弹出层已打开，则关闭它
@@ -208,7 +291,6 @@
 				this.isRestarting = true;
 
 				this.$refs.popup.close();
-				// 不需要手动设置 popVisible = false，等待 onPopChange 回调
 			},
 
 			FabClos() {
@@ -218,7 +300,6 @@
 				}
 				this.showGif = false;
 				this.$refs.popup.close();
-				// 不需要手动设置 popVisible = false，等待 onPopChange 回调
 			},
 
 			/* 改进的弹窗状态监听 */
@@ -247,12 +328,14 @@
 					}
 				}
 			},
+
 			// 跳转商品详情
 			gotoDetail() {
 				uni.navigateTo({
-					url: '/subpkg/product-detail/product-detail'
+					url: '/subpkg-home/product-detail/product-detail'
 				})
 			},
+
 			// 添加购物车
 			handleAddToCart(index) {
 				console.log(index)
@@ -265,14 +348,18 @@
 	/* 页面容器 */
 	.container {
 		position: relative;
-		height: 100vh;
+		min-height: 100vh;
+		padding-bottom: 120rpx;
+		padding: 30rpx 0 120rpx;
+		background: linear-gradient(to bottom, #f9f7f4 0%, #ede8e1 100%);
+		/* 底部留白，避免被悬浮按钮遮挡 */
 	}
 
 	/* 分类搜索栏 */
 	.Tabs {
 		display: flex;
 		align-items: center;
-		margin: 20rpx 30rpx;
+		margin: 0rpx 30rpx;
 
 		.Tabs-left-search {
 			width: 60rpx;
@@ -294,31 +381,59 @@
 
 			.cate-scroll-view {
 				flex: 1;
-				white-space: nowrap;
+				min-width: 0;
+				height: 100%;
 
-				/* 隐藏滚动条 */
 				::-webkit-scrollbar {
 					display: none;
 				}
 			}
 
-			.cate-scroll-view .cate-item:last-child {
-				margin-right: 140rpx;
+			.cate-scroll-content {
+				display: inline-flex;
+				white-space: nowrap;
+				align-items: center;
+			}
+
+			.cate-scroll-content .cate-item:last-child {
+				margin-right: 30rpx;
 			}
 
 			.cate-item {
 				display: inline-block;
-				margin: 0 10rpx;
-				padding: 10rpx 20rpx;
+				margin: 10rpx 10rpx;
+				padding: 12rpx 24rpx;
 				background-color: #e9e5df;
-				border-radius: 25rpx;
+				border-radius: 30rpx;
 				font-size: 26rpx;
-				color: #333;
+				color: #666;
+				transition: all 0.3s ease;
+				position: relative;
+				font-weight: 400;
+				box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.05);
+				flex-shrink: 0;
+				white-space: nowrap;
+				width: auto;
 			}
 
 			.cate-item.active {
-				background-color: aqua;
+				background-color: #f5c783;
 				color: #fff;
+				font-weight: 600;
+				box-shadow: 0 4rpx 16rpx rgba(226, 186, 55, 0.432);
+				transform: scale(1.05);
+			}
+
+			.cate-item.active::before {
+				content: '';
+				position: absolute;
+				top: 0;
+				left: 0;
+				right: 0;
+				bottom: 0;
+				border-radius: 30rpx;
+				background: linear-gradient(135deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0) 100%);
+				pointer-events: none;
 			}
 		}
 	}
@@ -341,7 +456,7 @@
 		box-shadow: 0 20rpx 60rpx rgba(0, 0, 0, 0.15);
 	}
 
-	/* 阶段容器：关键！保证高度 */
+	/* 阶段容器 */
 	.stage-container {
 		position: relative;
 		min-height: 800rpx;

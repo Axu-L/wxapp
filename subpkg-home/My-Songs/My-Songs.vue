@@ -1,35 +1,37 @@
 <template>
-	<view class="container">
+	<view class="page">
 		<uni-nav-bar title="地生韵" left-icon="left" fixed="true" :border="false" @clickLeft="back" status-bar />
-		<view class="head">
-			<view class="headshot">
-
+		<view class="container">
+			<view class="head">
+				<view class="headshot">
+		
+				</view>
+				<view class="title">
+					<text>诗仙在此，为君作诗</text>
+				</view>
 			</view>
-			<view class="title">
-				<text>诗仙在此，为君作诗</text>
+			<view class="card">
+				<view class="card-text">请输入地名，为您量身定制诗句</view>
+				<input class="card-input" placeholder="如长安、江南、西湖..." v-model="userInput" />
+				<button class="card-button" @click="createPoem">开始创作</button>
 			</view>
-		</view>
-		<view class="card">
-			<view class="card-text">请输入地名，为您量身定制诗句</view>
-			<input class="card-input" placeholder="如长安、江南、西湖..." v-model="userInput" />
-			<button class="card-button" @click="createPoem">开始创作</button>
-		</view>
-
-		<view class="example-card">
-			<view class="example-title">创作示例</view>
-			<view class="example-content">
-				长安月明如水照，千里共婵娟。<br />
-				清风徐来兮，诗意满人间。
+		
+			<view class="example-card">
+				<view class="example-title">创作示例</view>
+				<view class="example-content">
+					长安月明如水照，千里共婵娟。<br />
+					清风徐来兮，诗意满人间。
+				</view>
 			</view>
 		</view>
 	</view>
+	
 </template>
 
 <script>
 export default {
 	data() {
 		return {
-			// 1. 添加 userInput 数据变量
 			userInput: ''
 		};
 	},
@@ -39,7 +41,6 @@ export default {
 				delta: 1,
 			});
 		},
-		// 3. 实现 createPoem 方法，用于跳转并传递参数
 		createPoem() {
 			if (!this.userInput.trim()) {
 				uni.showToast({
@@ -48,9 +49,8 @@ export default {
 				});
 				return;
 			}
-			// 4. 跳转到创作页面并携带参数
 			uni.navigateTo({
-				url: '/subpkg/My-Create/My-Create?userInput=' + encodeURIComponent(this.userInput)
+				url: '/subpkg-home/My-Create/My-Create?userInput=' + encodeURIComponent(this.userInput)
 			});
 		}
 	}
@@ -58,11 +58,12 @@ export default {
 </script>
 
 <style lang="scss">
-// 样式部分保持不变
 .container {
 	display: flex;
 	flex-direction: column;
 	justify-content: center;
+	min-height: 88vh;
+	background: linear-gradient(to bottom, #f9f7f4 0%, #ede8e1 100%);
 
 	.head {
 		display: flex;
@@ -75,25 +76,26 @@ export default {
 			height: 200rpx;
 			width: 200rpx;
 			border-radius: 50%;
-			background-color: #FCEAC6;
+			background-color: #F5E6D3;
 			border-style: solid;
-			border-color: #FCDE7C;
-			box-shadow: 0 0 150rpx rgba(252, 233, 203, 0.8);
+			border-color: #D9BDA6;
+			border-width: 4rpx;
+			box-shadow: 0 0 150rpx rgba(217, 189, 166, 0.6);
 		}
 
 		.title {
 			text {
 				font-size: 14px;
+				color: #8B7355;
 			}
 		}
 	}
 
-	/* 新增卡片样式 */
 	.card {
 		margin: 30rpx 60rpx;
 		border-radius: 22rpx;
-		border: 2rpx solid #F9E698;
-		box-shadow: 0 20rpx 30rpx rgba(0, 0, 0, 0.2);
+		border: 2rpx solid #D9BDA6;
+		box-shadow: 0 20rpx 30rpx rgba(0, 0, 0, 0.1);
 		background-color: white;
 		display: flex;
 		flex-direction: column;
@@ -113,8 +115,8 @@ export default {
 			width: 100%;
 			padding: 20rpx;
 			border-radius: 22rpx;
-			background-color: #FEFBEA;
-			border: 5rpx solid #F9E698;
+			background-color: #FFF9F0;
+			border: 5rpx solid #D9BDA6;
 			margin-bottom: 40rpx;
 			font-size: 14px;
 			height: 110rpx;
@@ -128,19 +130,19 @@ export default {
 			align-items: center;
 			justify-content: center;
 			border-radius: 22rpx;
-			background: linear-gradient(to right, #FABD87, #FAC287, #FABB88);
+			background: linear-gradient(135deg, #C9A063 0%, #A67C52 100%);
 			color: white;
 			border: none;
 			font-size: 16px;
+			box-shadow: 0 8rpx 20rpx rgba(201, 160, 99, 0.3);
 		}
 	}
 
-	/* 创作示例卡片样式 */
 	.example-card {
 		margin: 10rpx 60rpx;
 		border-radius: 22rpx;
 		background-color: white;
-		box-shadow: 0 20rpx 30rpx rgba(0, 0, 0, 0.2);
+		box-shadow: 0 20rpx 30rpx rgba(0, 0, 0, 0.1);
 		padding: 40rpx 30rpx;
 		display: flex;
 		flex-direction: column;
@@ -154,12 +156,13 @@ export default {
 		width: 100%;
 		text-align: left;
 		border-radius: 15rpx;
+		color: #8B7355;
 	}
 
 	.example-content {
 		font-size: 16px;
 		color: black;
-		background-color: #FEFBEA;
+		background-color: #FFF9F0;
 		padding: 60rpx 30rpx;
 		border-radius: 22rpx;
 		margin-top: 30rpx;

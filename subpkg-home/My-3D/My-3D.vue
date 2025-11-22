@@ -18,7 +18,7 @@
 		<view class="control-panel">
 			<view class="control-section">
 				<view class="section-title">
-					<uni-icons type="image" size="18" color="#8B7355"></uni-icons>
+					<uni-icons type="image" size="18" color="#C9A063"></uni-icons>
 					<text>3D演示</text>
 				</view>
 				<view class="demo-info">
@@ -48,12 +48,11 @@
 			const height = info.windowHeight;
 			const dpi = info.pixelRatio;
 			this.width = width;
-			this.height = height * 0.4;
+			this.height = height;
 			this.renderWidth = width * dpi;
 			this.renderHeight = height * dpi;
 		},
 		methods: {
-			// 返回上一页
 			back() {
 				uni.navigateBack({
 					delta: 1
@@ -66,7 +65,7 @@
 <style lang="scss" scoped>
 .container {
 	min-height: 100vh;
-	background-color: #FFFBF5;
+	background: linear-gradient(to bottom, #f9f7f4 0%, #ede8e1 100%);
 	padding: 0;
 	margin: 0;
 	position: relative;
@@ -74,8 +73,8 @@
 
 .control-panel {
 	padding: 20rpx;
-	background-color: #FFFBF5;
-	margin-top: 600rpx; /* 在3D组件下方显示 */
+	background: linear-gradient(to bottom, #f9f7f4 0%, #ede8e1 100%);
+	margin-top: 10rpx;
 }
 
 .control-section {
@@ -83,7 +82,7 @@
 	background-color: white;
 	border-radius: 12rpx;
 	padding: 30rpx;
-	box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.05);
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
 }
 
 .section-title {

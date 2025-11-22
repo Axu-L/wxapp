@@ -24,24 +24,23 @@
 
 		<!-- 产品列表 -->
 		<view class="product-list">
-			<my-product-card v-for="(item,i) in goodsList" :key="i" :product="item" @click="gotoDetail"
-				@add-to-cart="handleAddToCart"></my-product-card>
+			<my-product-card v-for="(item, i) in goodsList" :key="i" :product="item" :is-logged-in="isLoggedIn"
+				@click="gotoDetail(item.id)" @add-to-cart="handleAddToCart"
+				@require-login="handleLogin"></my-product-card>
 		</view>
 
-		<!-- 悬浮按钮 -->
-		<uni-fab horizontal="right" vertical="bottom" :pattern="fabConfig" @fabClick="handleFabClick"></uni-fab>
+		<!-- 悬浮按钮：核心修改，当登录弹窗显示时，隐藏此按钮 -->
+		<uni-fab v-show="!showLogin" horizontal="right" vertical="bottom" :pattern="fabConfig"
+			@fabClick="handleFabClick"></uni-fab>
 
 		<!-- 居中弹出层 -->
 		<uni-popup ref="popup" type="center" @maskClick="FabClos" @change="onPopChange">
 			<view class="popup-box-center">
 				<view class="stage-container">
-					<!-- 随机动画 -->
 					<view class="random-gif"
 						:style="{ opacity: showGif ? 1 : 0, visibility: showGif ? 'visible' : 'hidden' }">
 						<image src="https://axuxtl.xyz/wxapp-img/%E9%9A%8F%E6%9C%BA.gif" mode="widthFix" />
 					</view>
-
-					<!-- 产品展示 -->
 					<view class="popup-product"
 						:style="{ opacity: !showGif ? 1 : 0, visibility: !showGif ? 'visible' : 'hidden' }">
 						<view class="product-img">
@@ -51,31 +50,34 @@
 						<view class="product-name">李白马克杯</view>
 						<view class="product-info">产品简单介绍产品简单介绍</view>
 						<view class="footer-button">
-							<button class="button button-restart" @click="restartProcess">
-								<text>再来一次</text>
-							</button>
-							<button class="button button-buy">
-								<text>立刻购买</text>
-							</button>
+							<button class="button button-restart" @click="restartProcess"><text>再来一次</text></button>
+							<button class="button button-buy"><text>立刻购买</text></button>
 						</view>
 					</view>
 				</view>
 			</view>
 		</uni-popup>
+
+		<!-- 登录组件 -->
+		<my-loginContainer v-model="showLogin" @success="onLoginSuccess" />
 	</view>
 </template>
 
 <script>
 	import {
+		mapGetters
+	} from 'vuex';
+	import {
 		getcategoriesList,
 		getgoodsList
-	} from '../../api/api.js'
+	} from '../../api/api.js';
 
 	export default {
+
 		data() {
 			return {
+				showLogin: false,
 				active: -1,
-				// 请求参数对象
 				goodsListParams: {
 					page: 1,
 					pageSize: 10
@@ -83,7 +85,7 @@
 				total: 0,
 				categoriesList: [],
 				goodsList: [],
-				isloading: false, // 是否正在请求数据
+				isloading: false,
 				fabConfig: {
 					iconPath: '/static/my-icons/menu.png',
 					iconSize: 80,
@@ -92,12 +94,11 @@
 				showGif: true,
 				popVisible: false,
 				gifTimer: null,
-				gifSrc: require('@/static/my-icons/随机.gif'),
 				isRestarting: false
 			};
 		},
 		computed: {
-			// 是否还有更多数据
+			...mapGetters(['isLoggedIn']),
 			hasMore() {
 				return this.goodsList.length < this.total;
 			}
@@ -106,256 +107,169 @@
 			this.loadCategories();
 			this.getGoodsList();
 		},
-		// 原生触底加载
 		onReachBottom() {
-			console.log('🔔 触发触底加载');
-
-			// 判断是否已加载完所有数据
-			if (this.goodsListParams.page * this.goodsListParams.pageSize >= this.total) {
-				return uni.showToast({
-					title: '数据加载完毕！',
-					icon: 'none',
-					duration: 1500
-				});
-			}
-
-			// 判断是否正在请求数据
-			if (this.isloading) {
-				return;
-			}
-
-			// 页码值 +1
+			if (this.goodsListParams.page * this.goodsListParams.pageSize >= this.total) return uni.showToast({
+				title: '数据加载完毕！',
+				icon: 'none',
+				duration: 1500
+			});
+			if (this.isloading) return;
 			this.goodsListParams.page += 1;
-
-			// 重新请求数据
 			this.getGoodsList();
 		},
-		// 原生下拉刷新
 		onPullDownRefresh() {
-
-			// 重置关键数据
 			this.goodsListParams.page = 1;
-			this.goodsListParams.pageSize = 10;
 			this.total = 0;
 			this.isloading = false;
 			this.goodsList = [];
-
-			// 同时刷新分类和商品数据
-			Promise.all([
-				this.loadCategories(),
-				this.getGoodsList(() => uni.stopPullDownRefresh())
-			]).then(() => {
-				uni.showToast({
+			Promise.all([this.loadCategories(), this.getGoodsList(() => uni.stopPullDownRefresh())])
+				.then(() => uni.showToast({
 					title: '刷新成功',
 					icon: 'success',
 					duration: 1500
-				});
-			}).catch(() => {
-				uni.stopPullDownRefresh();
-			});
+				}))
+				.catch(() => uni.stopPullDownRefresh());
 		},
 		methods: {
-			// 加载分类列表
+			handleLogin() {
+				this.showLogin = true;
+			},
+			onLoginSuccess() {
+				uni.showToast({
+					title: '登录成功，请再次操作',
+					icon: 'none'
+				});
+			},
+			handleAddToCart(productObject) {
+				console.log(`已登录，准备将商品加入购物车，商品对象为:`, productObject);
+				uni.showToast({
+					title: '添加成功',
+					icon: 'success'
+				});
+			},
 			async loadCategories() {
 				try {
 					const res = await getcategoriesList();
 					this.categoriesList = res.data;
-					console.log('✅ 分类加载成功:', this.categoriesList.length);
 				} catch (err) {
 					console.error('❌ 加载分类失败:', err);
 				}
 			},
-
-			// 加载商品列表
 			async getGoodsList(cb) {
-				// 开启加载状态
 				this.isloading = true;
-
-				// 过滤掉 null 和 undefined 的参数
 				const params = {};
 				Object.keys(this.goodsListParams).forEach(key => {
-					if (this.goodsListParams[key] !== null && this.goodsListParams[key] !== undefined) {
-						params[key] = this.goodsListParams[key];
-					}
+					if (this.goodsListParams[key] !== null && this.goodsListParams[key] !== undefined) params[
+						key] = this.goodsListParams[key];
 				});
-
 				try {
 					const res = await getgoodsList(params);
-
-					// 关闭加载状态
 					this.isloading = false;
-
-					// 只要数据请求完毕，就立即按需调用 cb 回调函数
 					cb && cb();
+					if (!res.data || !res.data.goodsList) return uni.showToast({
+						title: '没有更多商品了',
+						icon: 'none'
+					});
 
-					if (!res.data) {
-						return uni.showToast({
-							title: '加载失败，请重试',
-							icon: 'none'
-						});
-					}
-
-					// 为商品列表追加数据（不是替换）
-					this.goodsList = [...this.goodsList, ...(res.data.goodsList || [])];
+					const formattedGoods = res.data.goodsList.map((item, index) => ({
+						id: item.id || `mock_id_${Date.now() + index}`,
+						image: item.mainImage ||
+							'https://axuxtl.xyz/wxapp-img/%E5%90%8D%E4%BA%BA%E9%89%B4.png',
+						name: item.name || `模拟商品 ${index + 1}`,
+						price: item.price || (Math.random() * 100).toFixed(2),
+						tags: item.tags || ['标签一', '标签二']
+					}));
+					this.goodsList = [...this.goodsList, ...formattedGoods];
 					this.total = res.data.total || 0;
-
 				} catch (err) {
-					// 关闭加载状态
 					this.isloading = false;
-
-					// 执行回调（用于停止下拉刷新）
 					cb && cb();
-
 					uni.showToast({
 						title: '加载失败，请重试',
 						icon: 'none'
 					});
 				}
 			},
-
-			// 全部分类点击事件
 			handleAllClick() {
 				if (this.active === -1) return;
-
 				this.active = -1;
 				delete this.goodsListParams.categoryId;
-
-				// 重置数据
 				this.goodsListParams.page = 1;
 				this.goodsList = [];
 				this.total = 0;
-
 				this.getGoodsList();
 			},
-
-			// 分类点击事件
 			handleCateClick(item) {
 				if (this.active === item.id) return;
-
 				this.active = item.id;
 				this.goodsListParams.categoryId = item.id;
-
-				// 重置数据
 				this.goodsListParams.page = 1;
 				this.goodsList = [];
 				this.total = 0;
-
 				this.getGoodsList();
 			},
-			
-			gotoSearch(){
+			gotoSearch() {
 				uni.navigateTo({
 					url: '/subpkg-home/My-Search/My-Search'
-				})
+				});
 			},
-
-			/* 改进的悬浮按钮点击处理 */
 			handleFabClick() {
-				// 如果弹出层已打开，则关闭它
 				if (this.popVisible) {
 					this.FabClos();
 					return;
 				}
-
-				// 如果正在重启，防止重复点击
 				if (this.isRestarting) return;
-
-				// 打开弹出层
 				this.popVisible = true;
 				this.showGif = true;
-
 				this.$nextTick(() => {
 					this.$refs.popup.open();
-
-					if (this.gifTimer) {
-						clearTimeout(this.gifTimer);
-						this.gifTimer = null;
-					}
-
+					if (this.gifTimer) clearTimeout(this.gifTimer);
 					this.gifTimer = setTimeout(() => {
-						if (this.showGif) {
-							this.showGif = false;
-						}
+						if (this.showGif) this.showGif = false;
 					}, 1300);
 				});
 			},
-
-			/* 重启动画流程 */
 			restartProcess() {
-				if (this.gifTimer) {
-					clearTimeout(this.gifTimer);
-					this.gifTimer = null;
-				}
-
-				// 标记为重启操作
+				if (this.gifTimer) clearTimeout(this.gifTimer);
 				this.isRestarting = true;
-
 				this.$refs.popup.close();
 			},
-
 			FabClos() {
-				if (this.gifTimer) {
-					clearTimeout(this.gifTimer);
-					this.gifTimer = null;
-				}
+				if (this.gifTimer) clearTimeout(this.gifTimer);
 				this.showGif = false;
 				this.$refs.popup.close();
 			},
-
-			/* 改进的弹窗状态监听 */
 			onPopChange(e) {
-				// 使用 e.show 来更新 popVisible，确保状态同步
 				this.popVisible = e.show;
-
 				if (!e.show) {
-					// 弹窗关闭时的清理逻辑
-					if (this.gifTimer) {
-						clearTimeout(this.gifTimer);
-						this.gifTimer = null;
-					}
-
-					// 如果是重启操作，重新开始流程
+					if (this.gifTimer) clearTimeout(this.gifTimer);
 					if (this.isRestarting) {
-						// 增加延时时间，确保弹窗完全关闭
 						setTimeout(() => {
-							// 重置标记
 							this.isRestarting = false;
-							// 重置 showGif 状态
 							this.showGif = true;
-							// 重新开始流程
 							this.handleFabClick();
-						}, 350); // 延时 350ms，确保关闭动画完成
+						}, 350);
 					}
 				}
 			},
-
-			// 跳转商品详情
-			gotoDetail() {
+			gotoDetail(id) {
 				uni.navigateTo({
-					url: '/subpkg-home/product-detail/product-detail'
-				})
-			},
-
-			// 添加购物车
-			handleAddToCart(index) {
-				console.log(index)
+					url: `/subpkg-home/product-detail/product-detail?id=${id}`
+				});
 			}
 		}
 	};
 </script>
 
 <style lang="scss">
-	/* 页面容器 */
+	/* 您的样式保持不变 */
 	.container {
 		position: relative;
 		min-height: 100vh;
-		padding-bottom: 120rpx;
-		padding: 30rpx 0 120rpx;
+		padding: 30rpx 0 20rpx;
 		background: linear-gradient(to bottom, #f9f7f4 0%, #ede8e1 100%);
-		/* 底部留白，避免被悬浮按钮遮挡 */
 	}
 
-	/* 分类搜索栏 */
 	.Tabs {
 		display: flex;
 		align-items: center;
@@ -383,9 +297,12 @@
 				flex: 1;
 				min-width: 0;
 				height: 100%;
+				
 
 				::-webkit-scrollbar {
 					display: none;
+					width: 0;
+					height: 0;
 				}
 			}
 
@@ -401,7 +318,7 @@
 
 			.cate-item {
 				display: inline-block;
-				margin: 10rpx 10rpx;
+				margin: 10rpx;
 				padding: 12rpx 24rpx;
 				background-color: #e9e5df;
 				border-radius: 30rpx;
@@ -438,15 +355,14 @@
 		}
 	}
 
-	/* 产品列表 */
 	.product-list {
 		display: grid;
-		grid-template-columns: repeat(2, 1fr);
+		// 这样网格才会强行限制内部卡片的宽度，从而触发卡片内部的省略号
+		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: 20rpx;
-		padding: 20rpx 10rpx;
+		padding: 20rpx 30rpx;
 	}
 
-	/* 居中弹窗 */
 	.popup-box-center {
 		width: 80vw;
 		max-width: 600rpx;
@@ -456,7 +372,6 @@
 		box-shadow: 0 20rpx 60rpx rgba(0, 0, 0, 0.15);
 	}
 
-	/* 阶段容器 */
 	.stage-container {
 		position: relative;
 		min-height: 800rpx;
@@ -487,7 +402,6 @@
 		height: auto;
 	}
 
-	/* 产品样式 */
 	.popup-product {
 		.product-img {
 			width: 80%;

@@ -2,6 +2,7 @@
 // #ifndef VUE3
 import Vue from 'vue'
 import App from './App'
+import store from './store'
 import {$http} from '@escook/request-miniprogram'
 
 wx.$http = $http
@@ -9,9 +10,9 @@ wx.$http = $http
 uni.$http = $http
 // 配置请求根路径
 // 上线环境
-$http.baseUrl = 'https://api.axuxtl.xyz/api/user' 
+// $http.baseUrl = 'https://api.axuxtl.xyz/api/user' 
 // 开发环境
-// $http.baseUrl = 'http://localhost:8080/user' 
+$http.baseUrl = 'http://localhost:8080/user' 
 
 // 请求开始之前做一些事情
 $http.beforeRequest = function (options) {
@@ -43,6 +44,7 @@ Vue.config.productionTip = false
 App.mpType = 'app'
 
 const app = new Vue({
+	store,
     ...App
 })
 app.$mount()

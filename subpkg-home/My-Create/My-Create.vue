@@ -33,9 +33,9 @@
 
 			<view class="action-buttons">
 				<button class="action-button share-button" @click="sharePoem"><uni-icons type="redo"
-						color="#AE5510"></uni-icons>分享图片</button>
+						color="#8B7355"></uni-icons>分享图片</button>
 				<button class="action-button save-button" @click="saveAndShareImage"><uni-icons type="pulldown"
-						color="#AE5510"></uni-icons>保存图片</button>
+						color="#8B7355"></uni-icons>保存图片</button>
 			</view>
 		</view>
 
@@ -53,11 +53,11 @@ export default {
 			isLoading: false,
 			errorMsg: "",
 			poemTitle: "",
-			poemFullContent: "", // 存储格式化后的完整内容，用于模拟流式输出
-			canvasWidth: 750, // canvas 宽度，单位 px
-			canvasHeight: 1000, // canvas 高度，单位 px
-			shareImageUrl: '', // 用于分享的图片路径
-			isImageReady: false, // 图片是否已生成
+			poemFullContent: "",
+			canvasWidth: 750,
+			canvasHeight: 1000,
+			shareImageUrl: '',
+			isImageReady: false,
 		};
 	},
 	onLoad(options) {
@@ -66,7 +66,6 @@ export default {
 			this.generatePoem();
 		}
 		
-		// 显示分享菜单
 		wx.showShareMenu({
 			withShareTicket: true,
 			menus: ['shareAppMessage', 'shareTimeline']
@@ -75,7 +74,6 @@ export default {
 	onShareAppMessage(res) {
 		console.log('分享来源：', res.from);
 		
-		// 配置小程序分享 - 分享诗歌卡片
 		const shareContent = this.poemFullContent ? 
 			this.poemFullContent.replace(/<br\/?>/g, '\n').replace(/<[^>]+>/g, '').substring(0, 50) : 
 			'诗韵千年，为你创作专属诗词';
@@ -83,7 +81,7 @@ export default {
 		return {
 			title: this.poemTitle || '我创作了一首诗，快来看看',
 			path: `/subpkg/My-Create/My-Create?userInput=${encodeURIComponent(this.userInput)}`,
-			imageUrl: this.shareImageUrl || '', // 如果有生成的图片就用图片
+			imageUrl: this.shareImageUrl || '',
 			success: (shareRes) => {
 				console.log('分享成功', shareRes);
 				uni.showToast({
@@ -103,19 +101,18 @@ export default {
 			});
 		},
 
-		// 模拟内容区域的流式输出效果
 		simulateStream(fullContent) {
 			if (!fullContent) return;
 
 			const chars = fullContent.split('');
 			let index = 0;
-			this.poemResult = ""; // 清空结果，准备流式显示
+			this.poemResult = "";
 
 			const typeWriter = () => {
 				if (index < chars.length) {
 					this.poemResult += chars[index];
 					index++;
-					setTimeout(typeWriter, 50); // 打字机效果，50毫秒间隔
+					setTimeout(typeWriter, 50);
 				}
 			};
 			typeWriter();
@@ -131,7 +128,7 @@ export default {
 			this.poemResult = "";
 			this.errorMsg = "";
 			this.poemTitle = "";
-			this.poemFullContent = ""; // 重置完整内容
+			this.poemFullContent = "";
 
 			try {
 				const model = wx.cloud.extend.AI.createModel("deepseek");
@@ -159,7 +156,7 @@ export default {
 				let fullText = "";
 				for await (let str of res.textStream) {
 					fullText += str;
-					this.poemResult = "正在接收 AI 数据，请稍候..."; // 给用户实时反馈
+					this.poemResult = "正在接收 AI 数据，请稍候...";
 				}
 
 				let jsonData;
@@ -180,17 +177,14 @@ export default {
 				if (jsonData && jsonData.title && jsonData.content) {
 					this.poemTitle = jsonData.title;
 
-					// 将内容中的 \n 转换为 <br/> 实现两句一行
 					const rawContent = jsonData.content;
 					this.poemFullContent = rawContent.replace(/。/g, "。<br/>");
 
-					// 使用模拟流式输出的方法显示内容
 					this.simulateStream(this.poemFullContent);
 					
-					// 生成完成后，自动生成分享图片
 					setTimeout(() => {
 						this.prepareShareImage();
-					}, 2000); // 等待流式输出完成后再生成
+					}, 2000);
 				} else {
 					this.errorMsg = "缺少标题或内容字段。";
 				}
@@ -203,39 +197,32 @@ export default {
 			}
 		},
 
-		// 绘制诗歌卡片到 canvas
 		async drawPoemToCanvas() {
 			return new Promise((resolve, reject) => {
 				const ctx = uni.createCanvasContext('poem-canvas', this);
 				const width = this.canvasWidth;
 				const height = this.canvasHeight;
 				
-				// 清空画布
 				ctx.clearRect(0, 0, width, height);
 				
-				// 绘制渐变背景
 				const gradient = ctx.createLinearGradient(0, 0, 0, height);
-				gradient.addColorStop(0, '#FFF3C9');
-				gradient.addColorStop(0.5, '#FDF7D7');
-				gradient.addColorStop(1, '#FFFAE7');
+				gradient.addColorStop(0, '#FFF9F0');
+				gradient.addColorStop(0.5, '#FFF5E6');
+				gradient.addColorStop(1, '#FFEFDB');
 				ctx.setFillStyle(gradient);
 				
-				// 绘制圆角矩形背景
-				const padding = 25; // 15px 对应 30rpx
-				const borderRadius = 15; // 15px 对应 30rpx
+				const padding = 25;
+				const borderRadius = 15;
 				this.drawRoundRect(ctx, padding, padding, width - padding * 2, height - padding * 2, borderRadius);
 				ctx.fill();
 				
-				// 绘制边框
-				ctx.setStrokeStyle('#FEE589');
-				ctx.setLineWidth(3); // 3px 对应 6rpx
+				ctx.setStrokeStyle('#D9BDA6');
+				ctx.setLineWidth(3);
 				ctx.stroke();
 				
-				// 先处理诗歌内容，计算所需信息
 				const rawContent = this.poemFullContent || this.poemResult || '';
 				let contentText = rawContent.replace(/<br\/?>/g, '').replace(/<[^>]+>/g, '').trim();
 				
-				// 按句号、问号、感叹号分割成完整句子（保留标点）
 				const sentencePattern = /([^。！？]+)([。！？])/g;
 				const sentences = [];
 				let match;
@@ -250,7 +237,6 @@ export default {
 					}
 				}
 				
-				// 如果没有匹配到，尝试简单分割
 				if (sentences.length === 0) {
 					contentText.split(/[。！？]/).forEach(s => {
 						const trimmed = s.trim();
@@ -263,46 +249,38 @@ export default {
 					});
 				}
 				
-				// 每句单独一行（按原卡片布局）
 				const displayLines = sentences.map(s => {
 					return s.text + s.punctuation;
 				});
 				
-				// 计算标题区域高度
 				const titleFontSize = 20;
-				const titleSpacing = 20; // 标题到分隔线的间距
-				const dividerSpacing = 25; // 分隔线到内容的间距
+				const titleSpacing = 20;
+				const dividerSpacing = 25;
 				const titleHeight = this.poemTitle ? (titleFontSize + titleSpacing + dividerSpacing) : 0;
 				
-				// 计算内容区域高度
 				const contentFontSize = 16;
-				const lineHeight = 35; // 行间距
+				const lineHeight = 35;
 				const contentHeight = displayLines.length * lineHeight;
 				
-				// 计算整体块的总高度（标题 + 内容）
 				const totalBlockHeight = titleHeight + contentHeight;
 				
-				// 计算可用空间（考虑标签位置）
-				const tagTopY = height - padding - 30; // 标签上方位置
-				const topPadding = 50; // 顶部留白
+				const tagTopY = height - padding - 30;
+				const topPadding = 50;
 				const availableHeight = tagTopY - topPadding;
 				
-				// 计算整体块的起始Y坐标（垂直居中）
 				const blockStartY = topPadding + (availableHeight - totalBlockHeight) / 2;
 				
-				// 绘制标题
 				if (this.poemTitle) {
-					ctx.setFillStyle('#8C4E09');
+					ctx.setFillStyle('#8B7355');
 					ctx.setFontSize(titleFontSize);
 					ctx.setTextAlign('center');
 					
 					const titleY = blockStartY + titleFontSize;
 					ctx.fillText(this.poemTitle, width / 2, titleY);
 					
-					// 绘制标题下方的分隔线
 					const dividerWidth = width * 0.6;
 					const dividerX = (width - dividerWidth) / 2;
-					ctx.setStrokeStyle('#FEE589');
+					ctx.setStrokeStyle('#D9BDA6');
 					ctx.setLineWidth(1);
 					ctx.beginPath();
 					ctx.moveTo(dividerX, blockStartY + titleFontSize + titleSpacing);
@@ -310,23 +288,19 @@ export default {
 					ctx.stroke();
 				}
 				
-				// 绘制诗歌内容
 				ctx.setFillStyle('#000000');
 				ctx.setFontSize(contentFontSize);
-				ctx.setTextAlign('center'); // 每行文本居中对齐
+				ctx.setTextAlign('center');
 				
-				// 计算内容起始位置（标题下方）
-				const contentStartY = blockStartY + titleHeight + 15; // 15px是基线偏移
+				const contentStartY = blockStartY + titleHeight + 15;
 				
-				// 绘制每一行，水平居中
 				displayLines.forEach((line, index) => {
 					const y = contentStartY + index * lineHeight;
 					ctx.fillText(line, width / 2, y);
 				});
 				
-				// 绘制标签 "诗韵千年·原创"
-				ctx.setFillStyle('#8C4E09');
-				ctx.setFontSize(12); // 12px 对应 24rpx
+				ctx.setFillStyle('#8B7355');
+				ctx.setFontSize(12);
 				ctx.setTextAlign('right');
 				const tagX = width - padding - 10;
 				const tagY = height - padding - 10;
@@ -335,12 +309,11 @@ export default {
 				ctx.draw(false, () => {
 					setTimeout(() => {
 						resolve();
-					}, 300); // 等待绘制完成
+					}, 300);
 				});
 			});
 		},
 
-		// 绘制圆角矩形
 		drawRoundRect(ctx, x, y, width, height, radius) {
 			ctx.beginPath();
 			ctx.moveTo(x + radius, y);
@@ -355,7 +328,6 @@ export default {
 			ctx.closePath();
 		},
 
-		// 保存图片到相册
 		async saveImage() {
 			if (!this.poemTitle && !this.poemResult) {
 				uni.showToast({
@@ -371,10 +343,8 @@ export default {
 			});
 
 			try {
-				// 先绘制到 canvas
 				await this.drawPoemToCanvas();
 
-				// 将 canvas 转换为临时文件
 				const res = await new Promise((resolve, reject) => {
 					uni.canvasToTempFilePath({
 						canvasId: 'poem-canvas',
@@ -387,7 +357,6 @@ export default {
 					}, this);
 				});
 
-				// 保存到相册
 				await new Promise((resolve, reject) => {
 					uni.saveImageToPhotosAlbum({
 						filePath: res.tempFilePath,
@@ -433,7 +402,6 @@ export default {
 			}
 		},
 
-		// 预先生成分享图片（后台生成，不阻塞用户）
 		async prepareShareImage() {
 			try {
 				console.log('开始后台生成分享图片...');
@@ -460,7 +428,6 @@ export default {
 			}
 		},
 
-		// 分享诗句（使用 showShareImageMenu）
 		async sharePoem() {
 			if (!this.poemTitle && !this.poemResult) {
 				uni.showToast({
@@ -476,14 +443,12 @@ export default {
 			});
 
 			try {
-				// 如果图片还没生成，先生成
 				if (!this.isImageReady || !this.shareImageUrl) {
 					await this.prepareShareImage();
 				}
 
 				uni.hideLoading();
 
-				// 使用 wx.showShareImageMenu
 				console.log('开始调用 wx.showShareImageMenu，图片路径：', this.shareImageUrl);
 				wx.showShareImageMenu({
 					path: this.shareImageUrl
@@ -498,7 +463,6 @@ export default {
 			}
 		},
 
-		// 保存图片到相册
 		async saveAndShareImage() {
 			if (!this.poemTitle && !this.poemResult) {
 				uni.showToast({
@@ -514,10 +478,8 @@ export default {
 			});
 
 			try {
-				// 先绘制到 canvas
 				await this.drawPoemToCanvas();
 
-				// 将 canvas 转换为临时文件
 				const res = await new Promise((resolve, reject) => {
 					uni.canvasToTempFilePath({
 						canvasId: 'poem-canvas',
@@ -530,10 +492,8 @@ export default {
 					}, this);
 				});
 
-				// 保存分享图片路径，用于分享时的封面
 				this.shareImageUrl = res.tempFilePath;
 
-				// 保存到相册
 				await new Promise((resolve, reject) => {
 					uni.saveImageToPhotosAlbum({
 						filePath: res.tempFilePath,
@@ -577,38 +537,13 @@ export default {
 					icon: 'none'
 				});
 			}
-
-			// #ifndef MP-WEIXIN
-			// 其他平台的分享方式
-			uni.showActionSheet({
-				itemList: ['保存图片', '复制文本'],
-				success: (res) => {
-					if (res.tapIndex === 0) {
-						this.saveImage();
-					} else if (res.tapIndex === 1) {
-						const shareText = this.poemTitle ? `${this.poemTitle}\n${this.poemFullContent.replace(/<br\/?>/g, '\n').replace(/<[^>]+>/g, '')}` : this.poemFullContent.replace(/<br\/?>/g, '\n').replace(/<[^>]+>/g, '');
-						uni.setClipboardData({
-							data: shareText,
-							success: () => {
-								uni.showToast({
-									title: '已复制到剪贴板',
-									icon: 'success'
-								});
-							}
-						});
-					}
-				}
-			});
-			// #endif
 		},
 
-		// 预览图片供用户分享
 		previewImageForShare(imagePath) {
 			uni.previewImage({
 				urls: [imagePath],
 				current: imagePath,
 				success: () => {
-					// 预览成功，用户可以通过长按图片选择"发送给朋友"
 					uni.showToast({
 						title: '长按图片可分享给好友',
 						icon: 'none',
@@ -634,6 +569,7 @@ export default {
 	display: flex;
 	flex-direction: column;
 	min-height: 100vh;
+	background: linear-gradient(to bottom, #f9f7f4 0%, #ede8e1 100%);
 }
 
 .content {
@@ -652,12 +588,12 @@ export default {
 	position: relative;
 	padding: 0 30rpx;
 	box-sizing: border-box;
-	box-shadow: 0 10rpx 40rpx rgba(254, 229, 137, 0.8);
+	box-shadow: 0 10rpx 40rpx rgba(201, 160, 99, 0.3);
 }
 
 .poem-card {
-	background: linear-gradient(to bottom, #FFF3C9, #FDF7D7, #FFFAE7);
-	border: 6rpx solid #FEE589;
+	background: linear-gradient(to bottom, #FFF9F0, #FFF5E6, #FFEFDB);
+	border: 6rpx solid #D9BDA6;
 	border-radius: 30rpx;
 	padding: 80rpx 50rpx 100rpx;
 	position: relative;
@@ -674,7 +610,7 @@ export default {
 
 .poem-title {
 	font-size: 36rpx;
-	color: #8C4E09;
+	color: #8B7355;
 	font-weight: 900;
 	margin-bottom: 20rpx;
 	letter-spacing: 5rpx;
@@ -683,7 +619,7 @@ export default {
 .title-divider {
 	width: 60%;
 	height: 2rpx;
-	background-color: #FEE589;
+	background-color: #D9BDA6;
 	margin-bottom: 30rpx;
 }
 
@@ -706,8 +642,8 @@ export default {
 	right: -5rpx;
 	bottom: -5rpx;
 	padding: 10rpx 20rpx;
-	background-color: #FDE689;
-	color: #8C4E09;
+	background-color: #E8D4B8;
+	color: #8B7355;
 	font-size: 24rpx;
 	border-radius: 20rpx 0 25rpx 0;
 	font-weight: bold;
@@ -717,7 +653,7 @@ export default {
 	width: calc(100% - 70rpx);
 	margin: 0 auto 40rpx;
 	height: 100rpx;
-	background: linear-gradient(to right, #627289, #4B5A6F);
+	background: linear-gradient(135deg, #C9A063 0%, #A67C52 100%);
 	color: white;
 	font-size: 32rpx;
 	border-radius: 24rpx;
@@ -726,6 +662,7 @@ export default {
 	justify-content: center;
 	border: none;
 	box-sizing: border-box;
+	box-shadow: 0 8rpx 20rpx rgba(201, 160, 99, 0.3);
 }
 
 .action-buttons {
@@ -740,8 +677,8 @@ export default {
 	width: 48%;
 	height: 90rpx;
 	font-size: 30rpx;
-	color: #AE5510;
-	border: 2rpx solid #FDE68C;
+	color: #8B7355;
+	border: 2rpx solid #D9BDA6;
 	border-radius: 24rpx;
 	background-color: #FEFEFE;
 	display: flex;
@@ -752,7 +689,7 @@ export default {
 }
 
 .save-button {
-	background-color: #FEFBEA;
+	background-color: #FFF9F0;
 }
 
 .hidden-canvas {

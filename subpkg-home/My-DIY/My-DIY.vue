@@ -183,7 +183,7 @@
 					<view class="opacity-control">
 						<text class="opacity-label">{{ Math.round(currentOpacity * 100) }}%</text>
 						<slider :value="currentOpacity * 100" @change="onOpacityChange" min="0" max="100"
-							activeColor="#D9BDA6" block-size="20"></slider>
+							activeColor="#C9A063" block-size="20"></slider>
 					</view>
 				</view>
 			</view>
@@ -204,7 +204,7 @@
 </template>
 
 <script>
-	export default {
+export default {
 		data() {
 			return {
 				canvasWidth: 0,
@@ -282,18 +282,14 @@
 		},
 
 		onReady() {
-			// 保留 onReady 作为备用，以防 @load 失败
 			this.getCanvasSize();
 		},
 
 		methods: {
-			// 修改 2: 新增 @load 事件处理器
 			onReferenceImageLoad() {
-				// 这是获取画布尺寸最可靠的时机
 				this.getCanvasSize();
 			},
 			
-			// 辅助方法：下载网络图片（已修复）
 			async downloadImageForCanvas(url) {
 			    if (!url || (!url.startsWith('http:') && !url.startsWith('https:'))) {
 					return url;
@@ -317,14 +313,12 @@
 			    }
 			},
 			
-			// 获取画布尺寸（使用 #designView ID）
 			getCanvasSize() {
 				this.$nextTick(() => {
 					uni.createSelectorQuery()
 						.in(this)
 						.select('#designView') 
 						.boundingClientRect(rect => {
-							// 修改 3: 增加保护，确保获取到有效宽高
 							if (rect && rect.width > 0 && rect.height > 0) {
 								this.canvasWidth = rect.width;
 								this.canvasHeight = rect.height;
@@ -334,12 +328,10 @@
 				});
 			},
 
-			// 返回
 			goBack() {
 				uni.navigateBack();
 			},
 			
-			// 核心图片生成和保存方法 (DPR 修复版)
 			async saveCustomDesignImage() {
 			    if (this.userImages.length === 0) {
 			        uni.showToast({ title: '请先完成设计', icon: 'none' });
@@ -352,16 +344,13 @@
 				this.isCapturing = true; 
 			    await this.$nextTick(); 
 			
-				// 获取逻辑尺寸 (px)
 				const w = this.canvasWidth;
 			    const h = this.canvasHeight;
 				
-				// 修复：如果此时宽高仍然无效（例如图片加载失败），则终止
 				if (w === 0 || h === 0) {
-					this.getCanvasSize(); // 再次尝试获取
-					await new Promise(resolve => setTimeout(resolve, 50)); // 等待 50ms
+					this.getCanvasSize();
+					await new Promise(resolve => setTimeout(resolve, 50));
 					
-					// 再次检查
 					if (this.canvasWidth === 0 || this.canvasHeight === 0) {
 						uni.hideLoading();
 						this.isCapturing = false;
@@ -371,7 +360,7 @@
 				}
 			
 			    let canvasNode = null;
-				let dpr = 2; // 默认DPR
+				let dpr = 2;
 				
 				try {
 					const systemInfo = uni.getSystemInfoSync();
@@ -397,21 +386,17 @@
 			    
 				const ctx = canvasNode.getContext('2d');
 				
-				// 设置 canvas 节点物理尺寸 (乘以 DPR)
 				canvasNode.width = w * dpr;
 				canvasNode.height = h * dpr;
 				
-				// 缩放整个画布 (DPR 适配)
 				ctx.scale(dpr, dpr); 
 				
 				ctx.imageSmoothingEnabled = true;
 				ctx.imageSmoothingQuality = 'high';
 				
-			    // 绘制背景色 (使用逻辑尺寸 w, h)
 			    ctx.fillStyle = this.currentColor.color;
 			    ctx.fillRect(0, 0, w, h);
 			    
-			    // 遍历并绘制用户图片 (使用逻辑坐标)
 			    for (const imgData of this.userImages) {
 			        
 			        const localPath = await this.downloadImageForCanvas(imgData.url);
@@ -442,7 +427,6 @@
 					}
 			    }
 			
-			    // 绘制产品遮罩 (使用逻辑尺寸 w, h)
 			    const maskUrl = 'https://axuxtl.xyz/wxapp-img/%E9%A9%AC%E5%85%8B%E6%9D%AF.png';
 			    const maskLocalPath = await this.downloadImageForCanvas(maskUrl);
 			    
@@ -462,19 +446,17 @@
 					}
 				}
 			    
-			    // 导出图片
 			    uni.canvasToTempFilePath({
 			        canvas: canvasNode, 
 			        fileType: 'png', 
 			        quality: 1, 
-					destWidth: w * dpr, // 导出物理像素
-					destHeight: h * dpr, // 导出物理像素
+					destWidth: w * dpr,
+					destHeight: h * dpr,
 			        success: (res) => {
 			            uni.hideLoading();
-						this.isCapturing = false; // 恢复控制框
+						this.isCapturing = false;
 			            const tempFilePath = res.tempFilePath;
 			            
-			            // 提示用户保存图片
 			            uni.showModal({
 			                title: '设计完成',
 			                content: '图片已生成，是否保存到相册？',
@@ -508,7 +490,6 @@
 			    }, this); 
 			},
 
-			// 暂时保存设计
 			tempSaveDesign() {
 				if (this.userImages.length === 0) {
 					uni.showToast({ title: '请先添加图片', icon: 'none' });
@@ -521,7 +502,6 @@
 				}, 1000);
 			},
 			
-			// 去购买
 			goToPurchase() {
 				if (this.userImages.length === 0) {
 					uni.showToast({ title: '请先完成设计', icon: 'none' });
@@ -532,12 +512,10 @@
 				});
 			},
 
-			// 切换颜色
 			changeColor(index) {
 				this.currentColorIndex = index;
 			},
 			
-			// 添加精选图案
 			addPredefinedPattern(url) {
 				this.addUserImage(url);
 				uni.showToast({
@@ -547,7 +525,6 @@
 				});
 			},
 
-			// 上传图片
 			uploadImage() {
 				uni.chooseImage({
 					count: 1,
@@ -563,7 +540,6 @@
 				});
 			},
 
-			// 添加用户图片
 			addUserImage(url) {
 				if (this.canvasWidth === 0) {
 					this.getCanvasSize();
@@ -578,10 +554,10 @@
 				const newImage = {
 					id: this.imageIdCounter++,
 					url: url,
-					x: centerX, // px
-					y: centerY, // px
-					width: imageSize, // px
-					height: imageSize, // px
+					x: centerX,
+					y: centerY,
+					width: imageSize,
+					height: imageSize,
 					rotation: 0,
 					scale: 1,
 					opacity: 1
@@ -591,14 +567,12 @@
 				this.selectedImageIndex = this.userImages.length - 1;
 			},
 
-			// 选择图片
 			selectImage(index) {
 				this.selectedImageIndex = index;
 				this.showLayers = false;
 				this.showOpacity = false;
 			},
 			
-			// 取消所有图片的选中状态
 			unselectAllImages() {
 				if (this.isMoving || this.isRotating || this.isScaling) {
 					return;
@@ -608,7 +582,6 @@
 				this.showOpacity = false;
 			},
 
-			// 删除图片
 			deleteImage(index) {
 				uni.showModal({
 					title: '确认删除',
@@ -626,7 +599,6 @@
 				});
 			},
 
-			// 清空所有图片
 			clearAllImages() {
 				if (this.userImages.length === 0) {
 					uni.showToast({ title: '没有可清空的图片', icon: 'none' });
@@ -644,7 +616,6 @@
 				});
 			},
 
-			// 触摸开始 - 移动图片
 			handleTouchStart(e, index) {
 				if (this.isRotating || this.isScaling) return;
 				this.isMoving = true;
@@ -655,7 +626,6 @@
 				this.initialY = this.userImages[index].y;
 			},
 
-			// 触摸移动 - 移动图片
 			handleTouchMove(e, index) {
 				if (!this.isMoving || this.isRotating || this.isScaling) return;
 				const deltaX = e.touches[0].clientX - this.touchStartX;
@@ -664,12 +634,10 @@
 				this.userImages[index].y = this.initialY + deltaY;
 			},
 
-			// 触摸结束
 			handleTouchEnd() {
 				this.isMoving = false;
 			},
 
-			// 开始旋转
 			startRotate(e, index) {
 				this.isRotating = true;
 				this.selectedImageIndex = index;
@@ -691,7 +659,6 @@
 				});
 			},
 
-			// 旋转中
 			rotating(e, index) {
 				if (!this.isRotating) return;
 				
@@ -714,12 +681,10 @@
 				});
 			},
 
-			// 结束旋转
 			endRotate() {
 				this.isRotating = false;
 			},
 
-			// 开始缩放
 			startScale(e, index) {
 				this.isScaling = true;
 				this.selectedImageIndex = index;
@@ -743,7 +708,6 @@
 				});
 			},
 
-			// 缩放中
 			scaling(e, index) {
 				if (!this.isScaling) return;
 				
@@ -772,12 +736,10 @@
 				});
 			},
 
-			// 结束缩放
 			endScale() {
 				this.isScaling = false;
 			},
 
-			// 调整透明度
 			adjustOpacity() {
 				if (this.selectedImageIndex < 0) {
 					uni.showToast({ title: '请先选择一张图片', icon: 'none' });
@@ -788,7 +750,6 @@
 				this.showOpacity = true;
 			},
 
-			// 透明度改变
 			onOpacityChange(e) {
 				const opacity = e.detail.value / 100;
 				this.currentOpacity = opacity;
@@ -798,7 +759,6 @@
 				}
 			},
 
-			// 图层上移
 			moveLayerUp(index) {
 				if (index >= this.userImages.length - 1) return; 
 				const item = this.userImages.splice(index, 1)[0];
@@ -811,7 +771,6 @@
 				}
 			},
 
-			// 图层下移
 			moveLayerDown(index) {
 				if (index <= 0) return; 
 				const item = this.userImages.splice(index, 1)[0];
@@ -828,11 +787,10 @@
 </script>
 
 <style lang="scss" scoped>
-	/* 样式部分保持不变 */
 	.diy-container {
 		width: 100%;
 		min-height: 100vh;
-		background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+		background: linear-gradient(to bottom, #f9f7f4 0%, #ede8e1 100%);
 	}
 
 	.main-content {
@@ -920,7 +878,7 @@
 		left: -2px;
 		right: -2px;
 		bottom: -2px;
-		border: 2px dashed #D9BDA6;
+		border: 2px dashed #C9A063;
 		pointer-events: none;
 	}
 
@@ -928,7 +886,7 @@
 		position: absolute;
 		width: 30px;
 		height: 30px;
-		background: #D9BDA6;
+		background: #C9A063;
 		border: 2px solid #fff;
 		border-radius: 50%;
 		display: flex;
@@ -1023,7 +981,7 @@
 	}
 
 	.color-item.active {
-		background: #D9BDA6;
+		background: #C9A063;
 	}
 
 	.color-item.active .color-name {
@@ -1090,12 +1048,12 @@
 		align-items: center;
 		justify-content: center;
 		padding: 10px 5px; 
-		background: linear-gradient(135deg, #D9BDA6 0%, #C9AD96 100%);
+		background: linear-gradient(135deg, #C9A063 0%, #A67C52 100%);
 		color: #fff;
 		border: none;
 		border-radius: 8px;
 		font-size: 12px;
-		box-shadow: 0 2px 8px rgba(217, 189, 166, 0.3);
+		box-shadow: 0 2px 8px rgba(201, 160, 99, 0.3);
 		white-space: nowrap;
 		flex-shrink: 0;
 		margin: 0; 
@@ -1212,7 +1170,7 @@
 	}
 
 	.layer-item.active {
-		background: #D9BDA6;
+		background: #C9A063;
 		color: #fff;
 	}
 
@@ -1288,7 +1246,7 @@
 		text-align: center;
 		font-size: 24px;
 		font-weight: bold;
-		color: #D9BDA6;
+		color: #C9A063;
 		margin-bottom: 15px;
 	}
 
@@ -1344,7 +1302,7 @@
 	}
 
 	.purchase-btn {
-		background: linear-gradient(to right, #D9BDA6, #C9AD96); 
+		background: linear-gradient(135deg, #C9A063 0%, #A67C52 100%);
 		color: #fff;
 	}
 </style>

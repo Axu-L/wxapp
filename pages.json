@@ -10,7 +10,7 @@
 			"path": "pages/product/product",
 			"style": {
 				"navigationBarTitleText": "雅物集",
-				"onReachBottomDistance": 0,
+				"onReachBottomDistance": 50,
 				"enablePullDownRefresh": true,
 				"backgroundTextStyle": "dark",
 				"navigationBarBackgroundColor": "#F2EFEA"
@@ -22,6 +22,13 @@
 				"navigationBarTitleText": "自留地",
 				"navigationStyle": "custom"
 			}
+		},
+		{
+			"path" : "pages/login/login",
+			"style" : 
+			{
+				"navigationBarTitleText" : "登录"
+			}
 		}
 	],
 	"subPackages": [
@@ -31,7 +38,8 @@
 			{
 				"path": "product-detail/product-detail",
 				"style": {
-					"navigationStyle": "custom"
+					"navigationStyle": "custom",
+					"onReachBottomDistance": 50
 				}
 			},
 			{
@@ -68,7 +76,8 @@
 				"path" : "My-Search/My-Search",
 				"style" : 
 				{
-					"navigationBarTitleText" : "搜索"
+					"navigationBarTitleText" : "搜索",
+					"navigationBarBackgroundColor": "#F2EFEA"
 				}
 			}
 		]
@@ -120,14 +129,17 @@
 			{
 				"pagePath": "pages/user/user",
 				"text": "自留地"
+			},
+			{
+				"pagePath": "pages/login/login",
+				"text": "登录"
 			}
 		]
 	},
 	"easycom": {
 		"autoscan": true,
 		"custom": {
-			"my-3d-preview": "@/wxcomponents/my-3d-preview",
-			"my-(.*)": "@/components/my-$1/my-$1.vue"
+
 		}
 	},
 	"globalStyle": {

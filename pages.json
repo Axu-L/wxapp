@@ -79,6 +79,13 @@
 					"navigationBarTitleText" : "搜索",
 					"navigationBarBackgroundColor": "#F2EFEA"
 				}
+			},
+			{
+				"path": "search-result/search-result",
+				"style": {
+					"navigationBarTitleText": "搜索结果",
+					"navigationBarBackgroundColor": "#F2EFEA"
+				}
 			}
 		]
 	},

@@ -82,7 +82,7 @@
 
     <view class="fixed-footer" v-if="!showPopup && !showLogin">
       <view class="footer-icons">
-        <view class="icon-item">
+        <view class="icon-item" @click="goToCart">
           <uni-icons type="cart" size="24" color="#8B7355"></uni-icons>
           <text>购物车</text>
         </view>
@@ -274,6 +274,17 @@
         });
       },
 
+      // 跳转到购物车
+      goToCart() {
+        if (!this.isLoggedIn) {
+          this.showLogin = true;
+          return;
+        }
+        uni.navigateTo({
+          url: '/subpkg-user/cart/cart'
+        });
+      },
+
       // 加入购物车 - 打开弹窗
       onAddToCart() {
         this.actionType = 'cart';
@@ -361,6 +372,7 @@
       }
     }
   };
+
 </script>
 
 <style lang="scss" scoped>

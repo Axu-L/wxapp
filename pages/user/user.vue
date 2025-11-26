@@ -3,126 +3,142 @@
 		<!-- 导航栏 -->
 		<uni-nav-bar title="自留地" :fixed="true" :border="false" status-bar />
 
-		<!-- 主要内容容器，它将负责粘性页脚的布局 -->
+		<!-- 主要内容容器 -->
 		<view class="container">
-			<!-- 主内容区，它将自动撑开，把页脚推到底部 -->
-			<view class="main-content">
-				<!-- 用户卡片 -->
-				<view class="user-card">
+			<!-- 用户卡片 -->
+			<view class="user-card">
+				<template v-if="isLoggedIn">
+					<view class="avatar-wrap">
+						<image class="avatar" :src="vuex_user.avatarUrl" mode="cover"></image>
+					</view>
+					<view class="info-wrap">
+						<text class="nickname">{{ vuex_user.nickname }}</text>
+						<text class="phone">{{ formData.phone || '暂未绑定手机' }}</text>
+					</view>
+				</template>
+				<template v-else>
+					<view class="avatar-wrap" @click="handleLogin">
+						<image class="avatar" src="/static/default-avatar.png" mode="cover"></image>
+					</view>
+					<view class="info-wrap" @click="handleLogin">
+						<text class="nickname">点击登录</text>
+						<text class="phone">登录后享受更多精彩服务</text>
+					</view>
+				</template>
+				<view class="divider"></view>
+				<view class="action-wrap" @click="handleMyInfoClick">
+					<image class="action-icon" src="/static/my-icons/ico-user-info.png" mode="aspectFit"></image>
+					<text class="action-text">我的信息</text>
+				</view>
+			</view>
+
+			<!-- 我的服务 -->
+			<view class="section">
+				<view class="section-header">
+					<view class="section-title">
+						<view class="title-decoration"></view>
+						<text>我的服务</text>
+					</view>
+				</view>
+				<view class="service-grid">
+					<view class="service-item" @click="handleAuthNavigate('/subpkg-user/cart/cart')">
+						<uni-icons type="cart" size="46" color="#C9A063"></uni-icons>
+						<text class="service-text">购物车</text>
+					</view>
+					<view class="service-item" @click="handleAuthNavigate('/subpkg-user/order/order')">
+						<uni-icons type="list" size="46" color="#C9A063"></uni-icons>
+						<text class="service-text">订单</text>
+					</view>
+					<view class="service-item" @click="handleAuthNavigate('/subpkg-user/creation/creation')">
+						<uni-icons type="image" size="46" color="#C9A063"></uni-icons>
+						<text class="service-text">创作记录</text>
+					</view>
+					<view class="service-item" @click="gotoContact">
+						<uni-icons type="email" size="46" color="#C9A063"></uni-icons>
+						<text class="service-text">联系我们</text>
+					</view>
+				</view>
+			</view>
+
+			<!-- 诗韵足迹 -->
+			<view class="section">
+				<view class="section-header">
+					<view class="section-title">
+						<view class="title-decoration"></view>
+						<text>诗韵足迹</text>
+					</view>
+				</view>
+				<scroll-view class="history-container" scroll-y="true" :enhanced="true" :show-scrollbar="false">
 					<template v-if="isLoggedIn">
-						<view class="avatar-wrap">
-							<image class="avatar" :src="vuex_user.avatarUrl" mode="cover"></image>
-						</view>
-						<view class="info-wrap">
-							<text class="nickname">{{ vuex_user.nickname }}</text>
-							<text class="phone">{{ formData.phone || '暂未绑定手机' }}</text>
-						</view>
-					</template>
-					<template v-else>
-						<view class="avatar-wrap" @click="handleLogin">
-							<image class="avatar" src="/static/default-avatar.png" mode="cover"></image>
-						</view>
-						<view class="info-wrap" @click="handleLogin">
-							<text class="nickname">点击登录</text>
-							<text class="phone">登录后享受更多精彩服务</text>
-						</view>
-					</template>
-					<view class="divider"></view>
-					<view class="action-wrap" @click="handleMyInfoClick">
-						<image class="action-icon" src="/static/my-icons/ico-user-info.png" mode="aspectFit"></image>
-						<text class="action-text">我的信息</text>
-					</view>
-				</view>
-
-				<!-- 我的服务 -->
-				<view class="section">
-					<view class="section-header">
-						<view class="section-title">
-							<view class="title-decoration"></view>
-							<text>我的服务</text>
-						</view>
-					</view>
-					<view class="service-grid">
-						<view class="service-item" @click="handleAuthNavigate('/subpkg-user/cart/cart')"><uni-icons
-								type="cart" size="46" color="#C9A063"></uni-icons><text class="service-text">购物车</text>
-						</view>
-						<view class="service-item" @click="handleAuthNavigate('/subpkg-user/order/order')"><uni-icons
-								type="list" size="46" color="#C9A063"></uni-icons><text class="service-text">订单</text>
-						</view>
-						<view class="service-item" @click="handleAuthNavigate('/subpkg-user/creation/creation')">
-							<uni-icons type="image" size="46" color="#C9A063"></uni-icons><text
-								class="service-text">创作记录</text></view>
-						<view class="service-item" @click="gotoContact"><uni-icons type="email" size="46"
-								color="#C9A063"></uni-icons><text class="service-text">联系我们</text></view>
-					</view>
-				</view>
-
-				<!-- 诗韵足迹 -->
-				<view class="section">
-					<view class="section-header">
-						<view class="section-title">
-							<view class="title-decoration"></view>
-							<text>诗韵足迹</text>
-						</view>
-					</view>
-					<scroll-view scroll-y="true" class="history-scroll-container">
-						<template v-if="isLoggedIn">
-							<view class="history-list" v-if="historyList.length > 0">
-								<view class="history-item" v-for="(item, index) in historyList" :key="index">
-									<image class="history-thumb" :src="item.thumb" mode="aspectFill"></image>
-									<view class="history-content">
-										<text class="history-title">{{ item.title }}</text>
-										<text class="history-time">{{ item.time }}</text>
-									</view>
-									<uni-icons type="right" size="16" color="#ccc"></uni-icons>
+						<view class="history-list" v-if="historyList.length > 0">
+							<view class="history-item" v-for="(item, index) in historyList" :key="index">
+								<image class="history-thumb" :src="item.thumb" mode="aspectFill"></image>
+								<view class="history-content">
+									<text class="history-title">{{ item.title }}</text>
+									<text class="history-time">{{ item.time }}</text>
 								</view>
+								<uni-icons type="right" size="16" color="#ccc"></uni-icons>
 							</view>
-							<view class="empty-state" v-else><text>暂无足迹，快去探索诗意世界吧！</text></view>
-						</template>
-						<view class="login-prompt" @click="handleLogin" v-else><text>登录后查看您的诗韵足迹</text></view>
-					</scroll-view>
-				</view>
+						</view>
+						<view class="empty-state" v-else>
+							<text>暂无足迹，快去探索诗意世界吧！</text>
+						</view>
+					</template>
+					<view class="login-prompt" @click="handleLogin" v-else>
+						<text>登录后查看您的诗韵足迹</text>
+					</view>
+				</scroll-view>
+			</view>
 
-			</view> <!-- .main-content 结束 -->
+			<!-- 弹性占位区域 -->
+			<view class="spacer"></view>
 
-			<!-- 页脚，作为 .main-content 的兄弟元素 -->
+			<!-- 页脚 -->
 			<view class="footer">
 				<text class="footer-text">诗意人生 与您同行</text>
 				<view class="footer-decoration"></view>
 			</view>
 		</view>
 
-		<!-- 弹出层，与 container 同级，位于页面顶层 -->
+		<!-- 弹出层 -->
 		<uni-popup ref="popup" type="center" @change="onPopupChange">
 			<view class="popup-content">
 				<view class="popup-header">
 					<view class="popup-title-decoration"></view>
 					<text class="popup-title">我的信息</text>
-					<view class="popup-close" @click="closePopup"><uni-icons type="closeempty" size="24"
-							color="#999"></uni-icons></view>
+					<view class="popup-close" @click="closePopup">
+						<uni-icons type="closeempty" size="24" color="#999"></uni-icons>
+					</view>
 				</view>
 				<scroll-view scroll-y class="popup-form">
 					<uni-forms ref="form" :model="formData" :rules="rules" label-width="100">
-						<uni-forms-item name="name" label="姓名"><uni-easyinput v-model="formData.name"
-								placeholder="请输入姓名" :disabled="!isEditing" /></uni-forms-item>
-						<uni-forms-item name="gender" label="性别"><uni-data-select v-model="formData.gender"
-								:localdata="genderList" placeholder="请选择性别"
-								:disabled="!isEditing"></uni-data-select></uni-forms-item>
-						<uni-forms-item name="phone" label="联系电话"><uni-easyinput trim="both" type="text"
-								v-model="formData.phone" placeholder="请输入手机号" :disabled="!isEditing" /></uni-forms-item>
-						<uni-forms-item name="email" label="邮箱"><uni-easyinput v-model="formData.email"
-								placeholder="请输入邮箱" :disabled="!isEditing" /></uni-forms-item>
-						<uni-forms-item name="address" label="收货地址"><uni-easyinput v-model="formData.address"
-								type="textarea" placeholder="请输入收货地址" :disabled="!isEditing"
-								:inputBorder="false" /></uni-forms-item>
+						<uni-forms-item name="name" label="姓名">
+							<uni-easyinput v-model="formData.name" placeholder="请输入姓名" :disabled="!isEditing" />
+						</uni-forms-item>
+						<uni-forms-item name="gender" label="性别">
+							<uni-data-select v-model="formData.gender" :localdata="genderList" placeholder="请选择性别"
+								:disabled="!isEditing"></uni-data-select>
+						</uni-forms-item>
+						<uni-forms-item name="phone" label="联系电话">
+							<uni-easyinput trim="both" type="text" v-model="formData.phone" placeholder="请输入手机号"
+								:disabled="!isEditing" />
+						</uni-forms-item>
+						<uni-forms-item name="email" label="邮箱">
+							<uni-easyinput v-model="formData.email" placeholder="请输入邮箱" :disabled="!isEditing" />
+						</uni-forms-item>
+						<uni-forms-item name="address" label="收货地址">
+							<uni-easyinput v-model="formData.address" type="textarea" placeholder="请输入收货地址"
+								:disabled="!isEditing" :inputBorder="false" />
+						</uni-forms-item>
 					</uni-forms>
 				</scroll-view>
-				<view class="popup-footer"><button class="popup-btn"
-						@click="toggleEdit">{{ isEditing ? '确认信息' : '编辑信息' }}</button></view>
+				<view class="popup-footer">
+					<button class="popup-btn" @click="toggleEdit">{{ isEditing ? '确认信息' : '编辑信息' }}</button>
+				</view>
 			</view>
 		</uni-popup>
 
-		<!-- 登录组件，与 container 同级，位于页面顶层 -->
+		<!-- 登录组件 -->
 		<my-loginContainer v-model="showLogin" @success="onLoginSuccess" />
 	</view>
 </template>
@@ -133,10 +149,8 @@
 		mapState
 	} from 'vuex';
 	export default {
-
 		data() {
 			return {
-				// 移除了 windowH 和 mainContentH
 				showLogin: false,
 				formData: {
 					name: '',
@@ -209,15 +223,11 @@
 		},
 		onLoad() {
 			this.loadPageData();
-			// 移除了 getPageHeight 的调用
 		},
 		onShow() {
 			if (this.isLoggedIn !== !!uni.getStorageSync('token')) {
 				this.loadPageData();
 			}
-		},
-		onReady() {
-			// 移除了 getElementHeight 的调用
 		},
 		methods: {
 			loadPageData() {
@@ -298,7 +308,7 @@
 					time: '1天前',
 					thumb: 'https://axuxtl.xyz/wxapp-img/%E5%90%8D%E4%BA%BA%E9%89%B4.png'
 				}, {
-					title: '这是第五条记录，用于测试滚动',
+					title: '这是第五条记录',
 					time: '2天前',
 					thumb: 'https://axuxtl.xyz/wxapp-img/%E5%90%8D%E4%BA%BA%E9%89%B4.png'
 				}];
@@ -347,36 +357,33 @@
 </script>
 
 <style lang="scss" scoped>
-	/* 页面外层容器 */
+	/* 页面外层容器 - 固定全屏 */
 	.page {
-		min-height: 100vh;
-		background: linear-gradient(to bottom, #f9f7f4 0%, #ede8e1 100%);
-	}
-
-	/* 主内容容器 - 粘性页脚布局的核心 */
-	.container {
+		height: 100vh;
 		display: flex;
 		flex-direction: column;
-		max-height: calc(100vh - 44px - var(--status-bar-height));
-		/* 减去导航栏和状态栏高度 */
+		background: linear-gradient(to bottom, #f9f7f4 0%, #ede8e1 100%);
+		overflow: hidden;
+		position: fixed;
+		top: 0;
+		left: 0;
+		right: 0;
+		bottom: 0;
+	}
+
+	/* 主内容容器 */
+	.container {
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+		overflow: hidden;
+		padding: 0 30rpx;
 		box-sizing: border-box;
 	}
 
-	/* 主内容区 - 它将自动撑开 */
-	.main-content {
-		flex: 1;
-		/* 关键：让内容区占据所有剩余空间 */
-		padding: 0 30rpx;
-	}
-
-	/* 移除装饰元素，因为在可滚动页面中它们意义不大且可能引起布局问题 */
-	.decoration-top,
-	.decoration-bottom {
-		display: none;
-	}
-
-	/* 用户卡片 */
+	/* 用户卡片 - 保持原样 */
 	.user-card {
+		flex-shrink: 0;
 		margin-top: 30rpx;
 		display: flex;
 		align-items: center;
@@ -384,7 +391,6 @@
 		border-radius: 24rpx;
 		padding: 30rpx;
 		box-shadow: 0 8rpx 24rpx rgba(201, 160, 99, 0.15);
-		flex-shrink: 0;
 
 		.avatar-wrap {
 			margin-right: 20rpx;
@@ -441,10 +447,10 @@
 		}
 	}
 
-	/* Section区块 */
+	/* Section区块 - 保持原样 */
 	.section {
-		margin: 50rpx 0 30rpx;
 		flex-shrink: 0;
+		margin-top: 50rpx;
 
 		.section-header {
 			margin-bottom: 24rpx;
@@ -470,7 +476,7 @@
 		}
 	}
 
-	/* 服务网格 */
+	/* 服务网格 - 保持原样 */
 	.service-grid {
 		display: grid;
 		grid-template-columns: repeat(4, 1fr);
@@ -500,12 +506,13 @@
 		}
 	}
 
-	/* 诗韵足迹 - 滚动容器 */
-	.history-scroll-container {
-		height: 520rpx;
+	/* 诗韵足迹 - 固定高度显示3条 */
+	.history-container {
+		height: 400rpx; /* 固定高度，刚好显示3条记录 */
 		background: #fff;
 		border-radius: 20rpx;
 		box-shadow: 0 4rpx 12rpx rgba(0, 0, 0, 0.05);
+		overflow: hidden;
 
 		.history-list {
 			.history-item {
@@ -556,13 +563,18 @@
 		}
 	}
 
-	/* 页脚 */
+	/* 弹性占位区域 - 将页脚推到底部 */
+	.spacer {
+		flex: 1;
+		min-height: 20rpx;
+	}
+
+	/* 页脚 - 固定在底部 */
 	.footer {
 		flex-shrink: 0;
 		text-align: center;
-		padding: 40rpx 0 calc(20rpx + env(safe-area-inset-bottom));
-		/* 适配iPhone底部安全区 */
-		background: linear-gradient(to top, rgba(237, 232, 225, 0.8), transparent);
+		padding: 20rpx 0;
+
 
 		.footer-text {
 			font-size: 26rpx;
@@ -571,15 +583,15 @@
 		}
 
 		.footer-decoration {
-			width: 120rpx;
+			width: 220rpx;
 			height: 4rpx;
 			background: linear-gradient(to right, transparent, #C9A063, transparent);
-			margin: 20rpx auto 0;
+			margin: 10rpx auto 0;
 			border-radius: 2rpx;
 		}
 	}
 
-	/* 弹窗样式 */
+	/* 弹窗样式 - 保持原样 */
 	.popup-content {
 		width: 85vw;
 		max-width: 650rpx;

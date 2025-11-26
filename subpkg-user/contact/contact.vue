@@ -16,7 +16,7 @@
 						<uni-icons type="location" size="24" color="#C9A063"></uni-icons>
 						<view class="info-content">
 							<text class="info-label">公司地址</text>
-							<text class="info-value">浙江省杭州市西湖区文三路 XX 号古韵文创园 A 座 8 楼</text>
+							<text class="info-value">湖北省洪山区龙阳大道 XX 号武昌工学院 A 座 8 楼</text>
 						</view>
 					</view>
 
@@ -39,7 +39,7 @@
 
 					<view class="team-content">
 						<text class="team-desc">
-							雅物集，致力于传承与创新中华传统文化，将古韵之美融入现代生活。我们是一群热爱传统文化的年轻人，通过文创产品设计、AI诗歌创作等方式，让更多人感受到中国文化的魅力。
+							墨韵千年，致力于传承与创新中华传统文化，将古韵之美融入现代生活。我们是一群热爱传统文化的年轻人，通过文创产品设计、AI诗歌创作等方式，让更多人感受到中国文化的魅力。
 						</text>
 						<text class="team-desc">
 							我们的团队由资深设计师、文化研究者和技术开发者组成，每一件产品都经过精心打磨，力求将传统美学与现代工艺完美结合。
